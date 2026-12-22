@@ -6,6 +6,10 @@ import { generateGuide, agentAvailable } from "./agent.js";
 
 const DRAFT_KEY = "oauth-runway-drafts-v1";
 
+// The research agent uses the artifact runtime's Claude access, so live
+// generation only runs on the claude.ai copy. Static hosts get a pointer.
+const ARTIFACT_URL = "https://claude.ai/artifact/TkdY1dJZSVYQH5SPB47ULp";
+
 const TIERS = {
   1: { label: "T1 OPEN", name: "Open", blurb: "Register and go. No review, no cap on how many users can connect." },
   2: { label: "T2 CAPPED", name: "Capped", blurb: "Real users can connect today, but a hard ceiling or a warning forces a review later." },
@@ -647,7 +651,8 @@ function renderGenerate(view) {
     out.appendChild(el("div", { class: "notice" }, [
       el("b", { text: "Live generation is not available in this view. " }),
       status.reason,
-      " The library guides below are static and work regardless."
+      " Every library guide still works here. To watch the agent research an app live, open the hosted copy on claude.ai: ",
+      el("a", { href: ARTIFACT_URL, rel: "noopener noreferrer", text: ARTIFACT_URL })
     ]));
     go.disabled = true;
   });

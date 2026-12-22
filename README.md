@@ -3,7 +3,11 @@
 A library of provider OAuth app setup guides for developers building AI agents, plus an agent that
 researches any app you name and drafts a guide live.
 
-**Live experience:** https://claude.ai/artifact/TkdY1dJZSVYQH5SPB47ULp
+**Live experience (full, with the generation agent):** https://claude.ai/artifact/TkdY1dJZSVYQH5SPB47ULp
+
+**Static mirror on Vercel:** the guide library, deployed from this repo. Live generation runs only on
+the claude.ai copy, because the research agent uses the artifact runtime's Claude access rather than an
+API key; the Vercel copy detects this and links across.
 
 Built for the Composio APM Integrations take-home. Research done 22 December 2026.
 
@@ -139,6 +143,11 @@ cd dist && python3 -m http.server 8777 --bind 127.0.0.1
 Open http://127.0.0.1:8777. The library works offline. Live generation needs the page to be served from
 claude.ai, because the research agent uses the artifact runtime's `sample` capability with web search
 rather than an API key of its own.
+
+### Deploying
+
+`vercel.json` builds with `node build.mjs` and serves `dist`. There is nothing to install and no
+environment variable to set, so importing this repo into Vercel with its defaults is enough.
 
 ### Repository layout
 
