@@ -237,6 +237,7 @@
   "runway": {
     "class": "capped",
     "detail": "Unverified apps carry a cap of 100 users for the lifetime of the project that cannot be reset. Restricted scopes such as Gmail read access escalate this to a CASA security assessment, repeated annually.",
-    "trigger": "100 users, lifetime"
+    "trigger": "100 users, lifetime",
+    "override_reason": "Tier and gate imply review-first, because restricted scopes need a CASA audit. Capped is still the honest answer to the question a developer is asking: you can connect real users this afternoon with no review, up to the 100-user lifetime cap. Which one applies to you is decided by the scope ladder, not by the provider."
   }
 }

@@ -6,9 +6,7 @@ researches any app you name and drafts a guide live.
 **Live experience (full, with the generation agent):** https://claude.ai/artifact/TkdY1dJZSVYQH5SPB47ULp
 
 **Static mirror on GitHub Pages:** https://aditya-jain2004.github.io/composio-assignment/ — the guide
-library and the planner, served straight from the `gh-pages` branch of this repo. No account or sign-in of any kind is needed to read it. Live generation
-runs only on the claude.ai copy, because the research agent uses the artifact runtime's Claude access
-rather than an API key; the Pages copy detects this and links across.
+library and the planner. No account or sign-in of any kind is needed to read it.
 
 Built for the Composio APM Integrations take-home. Research done 22 December 2026.
 
@@ -172,10 +170,51 @@ Open http://127.0.0.1:8777. The library works offline. Live generation needs the
 claude.ai, because the research agent uses the artifact runtime's `sample` capability with web search
 rather than an API key of its own.
 
+### Tests
+
+```
+npm test
+```
+
+Eighteen tests over `src/lib/guide-schema.js`, which is the one place untrusted input lands. A
+reviewer can type any app name into the generator, so model output reaches the renderer directly; the
+renderer is defensive about text but not about shape. The tests feed it strings where arrays belong,
+invented tier numbers, `javascript:` URLs and flattened objects, and check that it repairs rather than
+throws, that non-https URLs never survive, and that a stated "not stated" is never read as a published
+turnaround. The same file validates the curated library at build time, so both are held to one
+standard.
+
 ### Deploying
 
-`node build.mjs` writes a fully static `dist/` with no dependencies, so any static host will serve it.
-The `gh-pages` branch of this repo holds a built copy, published with `scripts/publish-pages.sh`.
+`node build.mjs` writes a fully static `dist/` with no dependencies, so any static host serves it.
+
+**GitHub Pages** (what the link above points at): `./scripts/publish-pages.sh` builds and force-pushes
+`dist/` to the `gh-pages` branch. Nothing to install, nothing to sign into beyond the git access you
+already have.
+
+**Vercel:** `vercel.json` sets the build command and output directory, and `api/generate.js` is a
+serverless function, so importing this repo in the Vercel dashboard works with no further
+configuration. Two things are worth being precise about, because they are often confused:
+
+- *Hosting on Vercel requires a Vercel account.* There is no anonymous deploy: the platform has to
+  know whose project it is, for quota and billing. The repo being public does not change that. It is
+  one sign-in, once, and it is not something this project can remove.
+- *Live generation requires model access, which is a separate matter.* On claude.ai the page uses the
+  artifact runtime and no key exists. Anywhere else there is no model in the browser, so the page
+  posts to `/api/generate`, which calls the Messages API with `ANTHROPIC_API_KEY` from the
+  environment. Without that variable the endpoint reports itself unavailable and the page falls back
+  to the library, exactly as it does on GitHub Pages.
+
+So the only thing Vercel buys over GitHub Pages is the serverless function, and the function only
+does anything with a key set. Set `ANTHROPIC_API_KEY` in the Vercel project's environment variables
+and the public URL gets live generation too. Leave it unset and Vercel is a slower way to get what
+Pages already gives you. `MODEL_DEFAULT` and `MODEL_COMPLEX` optionally override the models.
+
+**A warning about that endpoint.** `/api/generate` spends the API key of whoever deployed it, and a
+public URL means the public can spend it. The function caps prompt length, output tokens, web
+searches and continuations per call, but nothing caps the number of calls. Before leaving it running
+anywhere that matters, put it behind authentication or a rate limiter. For a demo, set a low monthly
+spend limit on the key itself and treat the deployment as disposable.
 
 ### Repository layout
 

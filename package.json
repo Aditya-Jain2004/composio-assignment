@@ -1,0 +1,13 @@
+{
+  "name": "oauth-runway",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Provider OAuth app setup guides and a launch-runway planner for developers building AI agents.",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node --test test/*.test.js",
+    "serve": "node build.mjs && cd dist && python3 -m http.server 8777"
+  },
+  "engines": { "node": ">=20" }
+}
