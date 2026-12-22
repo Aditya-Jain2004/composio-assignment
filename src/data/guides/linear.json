@@ -1,0 +1,83 @@
+{
+  "slug": "linear",
+  "name": "Linear",
+  "website": "https://linear.app",
+  "category": "Developer tools",
+  "composio": {
+    "toolkit": "LINEAR",
+    "managed": true,
+    "note": "Linear is in Composio's managed OAuth directory."
+  },
+  "tier": 1,
+  "gate": "none",
+  "verdict": "Create the OAuth application, set redirect URLs, ship. Linear's docs describe no review before users can authorize. The integration directory is optional and its stated acceptance bar is unusually blunt: Linear says it generally does not accept scripts, low-effort apps or apps built by hobbyists. The real design decision is actor=user versus actor=app, because actor=app needs workspace admin rights to install and cannot request the admin scope.",
+  "headline": {
+    "to_test_connection": "20 min",
+    "to_public_launch": "Same day",
+    "cost": "$0",
+    "review": "Only for the directory"
+  },
+  "time": {
+    "first_connection": { "value": "15 to 30 minutes", "basis": "docs", "note": "One form plus redirect URLs." },
+    "public_launch": { "value": "Same day", "basis": "docs", "note": "No review is documented between creating the app and users authorizing it." }
+  },
+  "prereqs": [
+    "A Linear workspace. Linear strongly recommends creating a dedicated workspace for managing the OAuth application, because every admin user in that workspace gets access to it.",
+    "For actor=app installs: workspace admin permissions in the installing workspace.",
+    "For the directory only: a 320x320 colour icon, a 320x320 monochrome icon, and one to three 1600x1000 showcase images."
+  ],
+  "scope_ladder": [
+    { "band": "Read", "scopes": ["read"], "unlocks": "Read access, always present by default", "consequence": "No friction.", "tier": 1 },
+    { "band": "Targeted write", "scopes": ["issues:create", "comments:create", "timeSchedule:write"], "unlocks": "Create issues and comments", "consequence": "Linear's own advice: if your application only needs to create comments, use a more targeted scope than write.", "tier": 1 },
+    { "band": "General write", "scopes": ["write"], "unlocks": "Broad write access", "consequence": "No review, but broader than most agents need.", "tier": 2 },
+    { "band": "Admin", "scopes": ["admin", "oauth:create"], "unlocks": "Admin-level endpoints, creating OAuth applications", "consequence": "User actor only. Linear says to request it only when needed. Integrations using actor=app cannot also request admin.", "tier": 3 }
+  ],
+  "steps": [
+    { "actor": "you", "title": "Create the OAuth application", "detail": "Create a new OAuth2 Application and configure the redirect callback URLs. Do this in a workspace created for the purpose, since all admins of that workspace can access the application.", "url": "https://linear.app/settings/api/applications/new", "time": "10 min" },
+    { "actor": "you", "title": "Decide actor=user or actor=app", "detail": "actor=user creates resources as the authorizing person and is the default. actor=app creates them as the application, which is what you want for an agent or service account, but requires admin permissions to install and rules out the admin scope. App actors also get dynamic rate limit increases based on the number of paid users in the workspace.", "url": "https://linear.app/developers/oauth-actor-authorization", "time": "30 min of design" },
+    { "actor": "you", "title": "Wire the credentials into Composio", "detail": "Create a custom auth config for the linear toolkit with your client ID and secret, and register the same redirect URI on both sides.", "url": "https://docs.composio.dev/docs/custom-auth-configs", "time": "10 min" },
+    { "actor": "you", "title": "Handle the 24 hour and 30 day clocks", "detail": "Authorization-code access tokens are valid for 24 hours. Refresh tokens expire 30 days after issuance and a successful refresh issues a new pair with a fresh 30 day window. API requests do not extend either lifetime, so an integration idle for 31 days is disconnected.", "url": "https://linear.app/developers/oauth-2-0-authentication", "time": "1 hour of engineering" },
+    { "actor": "provider", "title": "Nothing, unless you want a directory listing", "detail": "Submit via Linear's form if you want to be in the integration directory. Linear states it accepts integrations it thinks are useful to the community and built by formal companies, and generally does not accept scripts, low-effort or hobbyist apps. No review timeline is stated.", "url": "https://linear.app/developers/integration-directory", "time": "Not stated" }
+  ],
+  "blockers": [
+    { "symptom": "Members of a customer workspace cannot install your app.", "cause": "That workspace has third-party application approvals turned on, available to workspaces on any paid plan. Members see a request screen and admins are notified.", "fix": "Nothing you can change. Document the admin approval step in your onboarding. Linear's docs do not state how this interacts with a first-time authorization, so test it." },
+    { "symptom": "Existing tokens stop working after you add a scope.", "cause": "For client-credentials installs, adding or removing scopes revokes existing app-actor tokens for that app in the workspace.", "fix": "For authorization-code installs, re-authorize with update_scopes_on_existing_token=true and the full scope set rather than just the new scope." },
+    { "symptom": "Your integration silently disconnects after a quiet month.", "cause": "Refresh tokens expire 30 days after issuance and API activity does not extend them.", "fix": "Refresh on a schedule, not only on failure. If a refresh response is lost, you may retry with the same refresh token within 30 minutes of the original successful refresh." },
+    { "symptom": "Issues cannot be assigned to your agent.", "cause": "app:assignable does not enable ordinary issue assignment.", "fix": "Read Linear's agents documentation before designing assignment flows." }
+  ],
+  "ship_today": {
+    "strategy": "Create the application in a dedicated workspace, request read plus the narrowest create scopes, and ship. Nothing gates external authorization.",
+    "ceiling": "None documented. Rate limits are 5,000 requests per hour per user for an OAuth app, with Business at 2x and Enterprise at 5x."
+  },
+  "watch_out": [
+    "Client-credentials tokens are valid for 30 days and do not include a refresh token, so they must be re-minted rather than refreshed.",
+    "Linear explicitly discourages polling. Design around webhooks.",
+    "Redirect URI rules are not documented. Examples use http://localhost:3000/oauth/callback, which suggests localhost is fine, but no policy is stated."
+  ],
+  "tokens": {
+    "access": "24 hours for the authorization-code grant (expires_in 86399). 30 days for client credentials.",
+    "refresh": "30 days from issuance. A successful refresh returns a new pair with a new 30 day window.",
+    "rotation": "Yes, the refresh token rotates. A 30 minute retry window exists if the refresh response is lost."
+  },
+  "rate_limits": "OAuth app: 5,000 requests per hour per user, 2,000,000 complexity points per hour, 10,000 points maximum per single query. API key: 2,500 per user. Unauthenticated: 600 per IP. Business 2x, Enterprise 5x.",
+  "sources": [
+    { "url": "https://linear.app/developers/oauth-2-0-authentication", "title": "OAuth 2.0 authentication", "kind": "official", "read": "2026-12-22" },
+    { "url": "https://linear.app/developers/oauth-actor-authorization", "title": "OAuth actor authorization", "kind": "official", "read": "2026-12-22" },
+    { "url": "https://linear.app/developers/integration-directory", "title": "Integration directory", "kind": "official", "read": "2026-12-22" },
+    { "url": "https://linear.app/developers/rate-limiting", "title": "Rate limiting", "kind": "official", "read": "2026-12-22" },
+    { "url": "https://linear.app/docs/third-party-application-approvals", "title": "Third-party application approvals", "kind": "official", "read": "2026-12-22" }
+  ],
+  "evidence": {
+    "level": "docs-verified",
+    "tested": ["Token lifetimes, the 30 minute refresh retry window and the scope list were read verbatim on Linear's developer pages."],
+    "unverified": [
+      "Required fields at application creation beyond redirect URLs are not stated.",
+      "Redirect URI rules are not stated.",
+      "Whether a paid plan is needed to create an OAuth application is not stated.",
+      "Directory review turnaround is not stated.",
+      "How third-party application approvals apply to a first-time authorization is not stated."
+    ]
+  },
+  "generated": "curated",
+  "updated": "2026-12-22"
+}

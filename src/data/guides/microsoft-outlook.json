@@ -1,0 +1,167 @@
+{
+  "slug": "microsoft-outlook",
+  "name": "Microsoft 365 (Outlook, Graph)",
+  "website": "https://learn.microsoft.com/entra",
+  "category": "Productivity",
+  "composio": {
+    "toolkit": "OUTLOOK",
+    "managed": true,
+    "note": "Outlook, Microsoft 365, Teams, OneDrive, SharePoint and the Office apps are all in Composio's managed OAuth directory. Note that the managed app does not remove the per-tenant admin consent problem below, because that is a decision made inside each customer's tenant, not a property of your registration."
+  },
+  "tier": 3,
+  "gate": "per-customer-admin",
+  "verdict": "Microsoft is the provider where the gate is not a review you can pass. Registration takes minutes and there is no Microsoft approval queue for app registrations. But a single-tenant registration cannot be used by anyone outside your own tenant, and once multitenant, every delegated permission marked as requiring admin consent, plus every application permission, needs each customer's tenant administrator to consent. No amount of work on your side removes that. Budget for enterprise sales motion, not for a review timeline.",
+  "headline": {
+    "to_test_connection": "30 min",
+    "to_public_launch": "Minutes technically, weeks per enterprise customer",
+    "cost": "$0, Azure account required",
+    "review": "None for registration"
+  },
+  "time": {
+    "first_connection": {
+      "value": "20 to 40 minutes",
+      "basis": "docs",
+      "note": "App registration needs only a name and the supported account types."
+    },
+    "public_launch": {
+      "value": "Same day to register. Per customer, as long as their IT approval takes.",
+      "basis": "docs",
+      "note": "There is no published Microsoft timeline because there is no central review. Publisher verification, which is optional, is stated as completable in minutes once the prerequisites are met."
+    }
+  },
+  "prereqs": [
+    "An Azure account with an active subscription, and at least the Application Developer role.",
+    "Choose multitenant at registration or convert later. Note that an application object cannot be moved between tenants once created.",
+    "For publisher verification only: a Partner One ID for a verified Microsoft AI Cloud Partner Program account that is the partner global account, the app registered with a work or school account rather than a personal Microsoft account, a publisher domain that is not *.onmicrosoft.com, and MFA on the account that initiates verification."
+  ],
+  "scope_ladder": [
+    {
+      "band": "Sign-in only",
+      "scopes": ["openid", "profile", "email", "User.Read"],
+      "unlocks": "Who the user is",
+      "consequence": "User consent. The app registration is assigned User.Read automatically.",
+      "tier": 1
+    },
+    {
+      "band": "Own-mailbox delegated",
+      "scopes": ["Mail.Read", "Mail.Send", "Calendars.Read", "Files.ReadWrite"],
+      "unlocks": "The signed-in user's own mail, calendar and files",
+      "consequence": "Admin consent not required for these delegated permissions, so an individual user can grant them, unless their tenant has disabled user consent entirely.",
+      "tier": 2
+    },
+    {
+      "band": "Tenant-wide delegated or any application permission",
+      "scopes": ["Directory.Read.All", "Device.Read.All", "Domain.Read.All", "Mail.Read (application)"],
+      "unlocks": "Data across the whole tenant",
+      "consequence": "Admin consent required. Microsoft states that app-only permissions always require a tenant administrator's consent, and certain delegated permissions do too. An ordinary user who tries receives an error.",
+      "tier": 4
+    }
+  ],
+  "steps": [
+    {
+      "actor": "you",
+      "title": "Register the application",
+      "detail": "Entra admin centre > Entra ID > App registrations > New registration. Enter a name and pick Supported account types. For an agent whose users are other companies, pick 'Multiple Entra ID tenants'. Microsoft's own page recommends single tenant for most applications, which is the wrong default for a multi-customer agent.",
+      "url": "https://entra.microsoft.com",
+      "time": "10 min"
+    },
+    {
+      "actor": "you",
+      "title": "Choose the narrowest delegated permissions",
+      "detail": "On Microsoft the split that matters is delegated versus application, not read versus write. Mail.Read delegated needs no admin consent; Mail.Read application does. Prefer delegated permissions acting as the signed-in user wherever your agent's design allows it.",
+      "url": "https://learn.microsoft.com/en-us/graph/permissions-reference",
+      "time": "1 hour"
+    },
+    {
+      "actor": "you",
+      "title": "Convert to multitenant if you did not start there",
+      "detail": "Authentication > Supported account types > Accounts in any organizational directory. Then validate the iss claim on incoming tokens against the tenant, and use the /common or /organizations endpoint.",
+      "url": "https://learn.microsoft.com/en-us/entra/identity-platform/howto-convert-app-to-be-multi-tenant",
+      "time": "30 min"
+    },
+    {
+      "actor": "you",
+      "title": "Build an admin consent path into your product",
+      "detail": "Add a button that sends the authorization request with prompt=consent for an administrator. Without it, an admin who signs in normally consents only for their own account and every other user in that tenant still fails. This is a product requirement, not a nice to have.",
+      "url": "https://learn.microsoft.com/en-us/entra/identity-platform/howto-convert-app-to-be-multi-tenant",
+      "time": "Half a day of engineering"
+    },
+    {
+      "actor": "you",
+      "title": "Consider publisher verification",
+      "detail": "Optional, free, and completable in minutes once the Partner Program prerequisites are met. It adds a verified badge to the consent prompt. Importantly, Microsoft's docs do not say it removes admin consent requirements. Its real value is that with risk-based step-up consent enabled, users cannot consent to most newly registered multitenant apps that are not publisher verified.",
+      "url": "https://learn.microsoft.com/en-us/entra/identity-platform/publisher-verification-overview",
+      "time": "Minutes, once prerequisites exist"
+    },
+    {
+      "actor": "provider",
+      "title": "Each customer's tenant admin, not Microsoft",
+      "detail": "There is no Microsoft review of your registration. The approval you are waiting for happens inside each customer. Microsoft 365 Certification exists separately, involves a yearly independent audit with penetration testing, requires a contract with the auditor, and may be required for apps to be enabled within some tenants.",
+      "url": "https://learn.microsoft.com/en-us/microsoft-365-app-certification/overview",
+      "time": "Per customer"
+    }
+  ],
+  "blockers": [
+    {
+      "symptom": "Users outside your company cannot sign in at all.",
+      "cause": "The registration is single tenant, which Microsoft describes as for use only by users or guests in your own tenant. This is the default.",
+      "fix": "Convert to multitenant under Authentication > Supported account types."
+    },
+    {
+      "symptom": "Some users in a customer tenant work and others get an error.",
+      "cause": "An administrator consented without prompt=consent, which applies only to their own user account.",
+      "fix": "Send the admin through a consent URL with prompt=consent. After that, other users are not prompted."
+    },
+    {
+      "symptom": "Every user in a tenant gets a consent error regardless of permissions.",
+      "cause": "That tenant's administrator has disabled the ability for regular users to consent to applications, so admin consent is always required there.",
+      "fix": "Nothing you can change. Enable Microsoft's admin consent workflow guidance in your docs so users can send a request for admin approval. Note that only a Global Administrator can turn that workflow on, and only Global Administrators can approve requests for Graph application permissions."
+    },
+    {
+      "symptom": "Consent is blocked for a brand new multitenant app.",
+      "cause": "Risk-based step-up consent. Users cannot consent to most multitenant apps registered after November 8, 2020 that are not publisher verified, when the app requests permissions beyond basic sign-in and profile.",
+      "fix": "Complete publisher verification. Microsoft's docs do not state whether this policy is on by default, so test against a tenant you do not control before launch."
+    }
+  ],
+  "ship_today": {
+    "strategy": "Register multitenant, request only delegated permissions that do not need admin consent, and ship. Individual users at companies with permissive consent settings can connect immediately. Treat admin consent as a sales-assist feature you add when you meet your first locked-down tenant, not a launch blocker.",
+    "ceiling": "Any customer whose IT has disabled user consent, or any feature needing a tenant-wide or application permission. That is most large enterprises."
+  },
+  "watch_out": [
+    "Publisher verification requires a Microsoft AI Cloud Partner Program partner global account, which is a company-level prerequisite that can take far longer to obtain than the verification itself.",
+    "Apps registered using a personal Microsoft account cannot be publisher verified.",
+    "Publisher verification is not supported in national clouds or Azure AD B2C.",
+    "New app registrations are hidden to users by default.",
+    "Microsoft 365 Certification requires establishing a contract with the auditor before the audit can begin. Cost is not published."
+  ],
+  "tokens": {
+    "access": "Not stated on the registration or multitenant pages we read. Microsoft documents token lifetimes separately in its configurable token lifetime documentation.",
+    "refresh": "Not stated on the pages we read.",
+    "rotation": "Not stated on the pages we read."
+  },
+  "rate_limits": "Not stated on the pages we read. Microsoft Graph throttling is documented separately and varies per service and per resource.",
+  "sources": [
+    { "url": "https://learn.microsoft.com/en-us/entra/identity-platform/quickstart-register-app", "title": "Register an application", "kind": "official", "read": "2026-12-22" },
+    { "url": "https://learn.microsoft.com/en-us/entra/identity-platform/howto-convert-app-to-be-multi-tenant", "title": "Convert an app to be multitenant", "kind": "official", "read": "2026-12-22" },
+    { "url": "https://learn.microsoft.com/en-us/entra/identity-platform/publisher-verification-overview", "title": "Publisher verification overview", "kind": "official", "read": "2026-12-22" },
+    { "url": "https://learn.microsoft.com/en-us/entra/identity/enterprise-apps/configure-admin-consent-workflow", "title": "Configure the admin consent workflow", "kind": "official", "read": "2026-12-22" },
+    { "url": "https://learn.microsoft.com/en-us/microsoft-365-app-certification/overview", "title": "Microsoft 365 App Certification", "kind": "official", "read": "2026-12-22" },
+    { "url": "https://learn.microsoft.com/en-us/graph/permissions-reference", "title": "Microsoft Graph permissions reference", "kind": "official", "read": "2026-12-22" }
+  ],
+  "evidence": {
+    "level": "partial",
+    "tested": [
+      "The single tenant versus multitenant wording and the admin consent statements were read verbatim on Microsoft's own pages.",
+      "Directory.Read.All, Directory.ReadWrite.All, Domain.Read.All, Device.Read.All and AdministrativeUnit.Read.All were confirmed verbatim as requiring admin consent for both delegated and application use."
+    ],
+    "unverified": [
+      "The Graph permissions reference is over 600,000 characters and we could only read part of it verbatim. The Mail.Read, Mail.Send, Calendars.Read and Files.ReadWrite rows in the scope ladder came from a model summary of a later section and should be confirmed against the live table before you rely on them.",
+      "User.Read's admin consent value was not read at all.",
+      "Redirect URI rules are not covered on the pages we read.",
+      "Token lifetimes and Graph throttling are not covered on the pages we read.",
+      "Whether risk-based step-up consent is enabled by default is not stated."
+    ]
+  },
+  "generated": "curated",
+  "updated": "2026-12-22"
+}

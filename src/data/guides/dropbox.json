@@ -1,0 +1,160 @@
+{
+  "slug": "dropbox",
+  "name": "Dropbox",
+  "website": "https://www.dropbox.com",
+  "category": "Storage",
+  "composio": {
+    "toolkit": "DROPBOX",
+    "managed": true,
+    "note": "Dropbox is in Composio's managed OAuth directory, which sidesteps the development-status user ceiling described below entirely."
+  },
+  "tier": 2,
+  "gate": "soft-cap",
+  "verdict": "Dropbox is the clearest example of a provider that lets you start freely and then stops you at a number. A new app has development status and can link up to 500 users in total, but the moment it links 50 users you have two weeks to apply for and receive production approval before new links are frozen. The freeze is not reversible by unlinking users. Review does not even begin until you reach 50 linked users, so you cannot get approved early by being organized.",
+  "headline": {
+    "to_test_connection": "20 min",
+    "to_public_launch": "Blocked at 50 users until approved",
+    "cost": "$0",
+    "review": "Production approval"
+  },
+  "time": {
+    "first_connection": {
+      "value": "15 to 30 minutes",
+      "basis": "docs",
+      "note": "Create the app, pick the access type, select scopes, add the redirect URI."
+    },
+    "public_launch": {
+      "value": "Not stated by Dropbox",
+      "basis": "docs",
+      "note": "Dropbox says the app 'will be reviewed soon after linking 50 Dropbox users' but publishes no turnaround figure. Plan for the two-week window to be the binding constraint and submit as soon as you are eligible."
+    }
+  },
+  "prereqs": [
+    "A Dropbox account.",
+    "An app icon on the Branding tab, required before applying for production.",
+    "A clear privacy policy specific to your app.",
+    "A detailed written description of how your app uses the API. Dropbox's guidance is explicit: 'When submitting an application, please be descriptive!'"
+  ],
+  "scope_ladder": [
+    {
+      "band": "App folder",
+      "scopes": ["files.content.read", "files.content.write"],
+      "unlocks": "Read and write inside a single folder created for your app",
+      "consequence": "Chosen at creation. The least invasive option and the easiest to justify at production review, which checks that you do not request an unnecessarily broad permission for the functionality provided.",
+      "tier": 1
+    },
+    {
+      "band": "Full Dropbox",
+      "scopes": ["files.metadata.read", "files.content.read", "sharing.write"],
+      "unlocks": "The user's entire Dropbox",
+      "consequence": "Also chosen at creation. Required for extensions. Expect the production reviewer to ask why app folder access is not enough.",
+      "tier": 2
+    },
+    {
+      "band": "Team scopes",
+      "scopes": ["team_data.member", "members.read", "team_info.read"],
+      "unlocks": "Business API access at the team level",
+      "consequence": "The resulting token belongs to the team rather than the authorizing administrator. Generating a token is disabled unless you are a team admin.",
+      "tier": 2
+    }
+  ],
+  "steps": [
+    {
+      "actor": "you",
+      "title": "Create a scoped app and choose the access type carefully",
+      "detail": "In the App Console create a scoped app and choose App Folder or Full Dropbox. This decides how much of the user's Dropbox you can ever see. Legacy Business app types can no longer be selected for new apps.",
+      "url": "https://www.dropbox.com/developers/console/apps",
+      "time": "10 min"
+    },
+    {
+      "actor": "you",
+      "title": "Select scopes and register the redirect URI",
+      "detail": "Scopes go on the Permissions tab; saved permission changes do not affect tokens that already exist. Redirect URIs go on the Settings tab and must match exactly. All redirect URIs must be HTTPS except localhost, and even localhost must be listed if you use it for testing.",
+      "url": "https://docs.dropboxapi.com/dropbox-api/docs/oauth",
+      "time": "10 min"
+    },
+    {
+      "actor": "you",
+      "title": "Request long-lived access explicitly",
+      "detail": "Pass token_access_type=offline on the authorization URL to receive a short-lived access token plus a long-lived refresh token. Without it you get only a short-lived token. Legacy long-lived access tokens are deprecated.",
+      "url": "https://docs.dropboxapi.com/dropbox-api/docs/get-started/authorization",
+      "time": "15 min of engineering"
+    },
+    {
+      "actor": "you",
+      "title": "Enable additional users while in development",
+      "detail": "Settings > App configuration > Enable additional users. In development the app works identically to a production app but can only link up to 500 total Dropbox users.",
+      "url": "https://docs.dropboxapi.com/dropbox-api/docs/developer-resources/developer-guide",
+      "time": "5 min"
+    },
+    {
+      "actor": "you",
+      "title": "Watch the 50-user trigger and apply immediately",
+      "detail": "Once your app links 50 Dropbox users you have two weeks to apply for and receive production status before new links are frozen, regardless of whether you have 50 or 500 users. Apply for production on the Settings tab as soon as you cross it. There is a 'Request early review' field if you can supply evidence.",
+      "url": "https://docs.dropboxapi.com/dropbox-api/docs/developer-resources/developer-guide",
+      "time": "1 hour to prepare"
+    },
+    {
+      "actor": "provider",
+      "title": "Production review",
+      "detail": "Dropbox reviews the app against its branding guidelines and terms and checks that permissions are not unnecessarily broad. It states the app will be rejected if it does not follow the guidelines. After approval any number of users can link, but you can no longer change the app's name.",
+      "url": "https://docs.dropboxapi.com/dropbox-api/docs/developer-resources/developer-guide",
+      "time": "Not stated"
+    }
+  ],
+  "blockers": [
+    {
+      "symptom": "New users cannot link your app and you are nowhere near 500 users.",
+      "cause": "You passed 50 linked users more than two weeks ago without receiving production approval, so linking is frozen.",
+      "fix": "Dropbox is explicit that the only way to unfreeze is to apply for and receive production status, and that unlinking all your users will not unfreeze it. Apply the day you cross 50."
+    },
+    {
+      "symptom": "You want to be approved before launching and cannot start the process.",
+      "cause": "Dropbox does not review an app until it has linked at least 50 users.",
+      "fix": "You cannot front-load this. Plan the launch so you reach 50 users deliberately and early, with branding, icon and privacy policy already in place, then submit the same day. Use the 'Request early review' field with evidence if you have a hard launch date."
+    },
+    {
+      "symptom": "Pre-built components work but your own OAuth calls are blocked.",
+      "cause": "Chooser, Saver and Embedder do not require production approval the way other permissions do.",
+      "fix": "If your use case fits a pre-built component, it bypasses this whole process."
+    },
+    {
+      "symptom": "You need Full Dropbox but created an App Folder app.",
+      "cause": "Access type is chosen at creation.",
+      "fix": "Dropbox's docs do not state whether it can be changed afterwards, so plan to create a new app and migrate users. Commonly reported as unchangeable, but that is not documented."
+    }
+  ],
+  "ship_today": {
+    "strategy": "Launch in development status. It behaves exactly like production for your first 50 users, which is enough for a private beta, a demo, or an internal tool. Have branding, the icon, the privacy policy and your API-usage description written before you launch so the production application takes an hour rather than a week.",
+    "ceiling": "50 linked users starts a two-week clock. 500 linked users is the absolute development ceiling."
+  },
+  "watch_out": [
+    "Once your app has production status you cannot change its name. Pick the final name before applying.",
+    "Dropbox lists categories of app it will not approve, including file sharing networks and anything facilitating copyright infringement.",
+    "Refresh tokens do not expire automatically and can be reused repeatedly, so a refresh call does not return a new refresh token. This is the opposite of Atlassian and Airtable, so do not write one shared refresh handler that assumes rotation."
+  ],
+  "tokens": {
+    "access": "Short-lived. The docs return the lifetime in expires_in and show 14400 (4 hours) as an example only.",
+    "refresh": "Valid indefinitely until revoked, unless you set refresh_token_expiration_seconds.",
+    "rotation": "None. A refresh does not return a new refresh token because refresh tokens do not expire automatically and can be reused."
+  },
+  "rate_limits": "Not stated on the OAuth or developer guide pages we read.",
+  "sources": [
+    { "url": "https://docs.dropboxapi.com/dropbox-api/docs/oauth", "title": "OAuth guide", "kind": "official", "read": "2026-12-22" },
+    { "url": "https://docs.dropboxapi.com/dropbox-api/docs/developer-resources/developer-guide", "title": "Developer guide, including Production approval", "kind": "official", "read": "2026-12-22" },
+    { "url": "https://docs.dropboxapi.com/dropbox-api/docs/get-started/authorization", "title": "Authorization", "kind": "official", "read": "2026-12-22" }
+  ],
+  "evidence": {
+    "level": "docs-verified",
+    "tested": [
+      "The 50-user trigger, the two-week window, the 500-user development ceiling and the statement that unlinking will not unfreeze an app were all read verbatim in Dropbox's developer guide."
+    ],
+    "unverified": [
+      "Production review turnaround is not published by Dropbox.",
+      "Whether App Folder versus Full Dropbox can be changed after creation is not stated in the docs, despite being widely described as fixed.",
+      "Rate limits are not stated on the pages we read."
+    ]
+  },
+  "generated": "curated",
+  "updated": "2026-12-22"
+}

@@ -1,0 +1,167 @@
+{
+  "slug": "quickbooks",
+  "name": "Intuit QuickBooks Online",
+  "website": "https://developer.intuit.com",
+  "category": "Finance",
+  "composio": {
+    "toolkit": "QUICKBOOKS",
+    "managed": true,
+    "note": "QuickBooks is in Composio's managed OAuth directory. Given that Intuit will not release production credentials until an App Assessment Questionnaire has been approved, the managed app is the difference between connecting a real company file this week and next quarter."
+  },
+  "tier": 4,
+  "gate": "third-party-audit",
+  "verdict": "Intuit is the only provider in this library where you cannot even obtain production credentials until a compliance questionnaire has been approved. The Show Credentials switch does not appear until then. Sandbox work is unrestricted, so you can build the whole integration first, but the moment you need a real QuickBooks company you are in a compliance process. Listing on the App Store adds a three-part review whose published response times total roughly forty-five business days, with a third-party security scan in the middle.",
+  "headline": {
+    "to_test_connection": "1 hour in sandbox",
+    "to_public_launch": "Questionnaire approval, then ~45 business days to list",
+    "cost": "$0 stated",
+    "review": "Questionnaire, then three-part review"
+  },
+  "time": {
+    "first_connection": {
+      "value": "About 1 hour, sandbox only",
+      "basis": "docs",
+      "note": "Sandbox companies need no approval. Intuit's own estimate for filling in the production App Details alone is about 30 minutes."
+    },
+    "public_launch": {
+      "value": "Questionnaire approval for private use. Roughly 45 business days of published response times to list publicly.",
+      "basis": "docs",
+      "note": "Intuit publishes response times per stage: technical review 10 business days after the initial consultation, security review up to 30 business days from the start of the scan, marketing review 5 business days after security approval. Intuit states these are estimates and not a guarantee."
+    }
+  },
+  "prereqs": [
+    "An Intuit Developer account with up to date contact information. The review email goes to the account that created the app if you use the teams feature.",
+    "URLs for an End User License Agreement and a Privacy Policy. Intuit states these URLs are required before you can get your production credentials.",
+    "Your app's host domain, launch URL, disconnect URL, and connect or reconnect URL.",
+    "Up to four app categories, and declarations for any regulated industries the app was built for, plus the regions where the app is hosted.",
+    "A completed App Assessment Questionnaire under Keys and credentials, Production, Compliance.",
+    "For listing: a test environment with credentials for the review team, a video showing how to use the app, and a step-by-step guide to testing the QuickBooks integration."
+  ],
+  "scope_ladder": [
+    {
+      "band": "Accounting",
+      "scopes": ["com.intuit.quickbooks.accounting"],
+      "unlocks": "The QuickBooks Online accounting API",
+      "consequence": "The standard scope. Still requires production credentials, so still gated behind the questionnaire.",
+      "tier": 4
+    },
+    {
+      "band": "Payments",
+      "scopes": ["com.intuit.quickbooks.payment"],
+      "unlocks": "Payments data",
+      "consequence": "Financial data access. Expect the security review to be the slowest stage.",
+      "tier": 4
+    },
+    {
+      "band": "Identity",
+      "scopes": ["openid", "profile", "email", "phone", "address"],
+      "unlocks": "Sign in with Intuit",
+      "consequence": "Lighter, but does not avoid the production credentials gate if you also call the accounting API.",
+      "tier": 3
+    }
+  ],
+  "steps": [
+    {
+      "actor": "you",
+      "title": "Build everything against a sandbox company first",
+      "detail": "Sandbox is unrestricted and is where the whole integration should be proven. Intuit specifically advises trying connect, disconnect and reconnect from a sandbox company before going live, because it catches OAuth setup errors that otherwise appear in production.",
+      "url": "https://developer.intuit.com/app/developer/qbo/docs/develop/sandboxes",
+      "time": "Days of engineering, no waiting"
+    },
+    {
+      "actor": "you",
+      "title": "Fill in App Details for Production",
+      "detail": "My Hub > App dashboard > your app > Keys and credentials > Production > App Details. Email and contact details, EULA and Privacy Policy URLs, host domain and the launch, disconnect and connect URLs, up to four categories, regulated industries, and hosting regions. Intuit estimates about 30 minutes.",
+      "url": "https://developer.intuit.com/app/developer/qbo/docs/go-live/publish-app",
+      "time": "30 min"
+    },
+    {
+      "actor": "you",
+      "title": "Complete the App Assessment Questionnaire",
+      "detail": "Keys and credentials > Production > Compliance > Start Questionnaire. This is the real gate. Intuit's documentation states that the Show Credentials switch appears only after the App Assessment Questionnaire is approved, so there are no production keys before this clears.",
+      "url": "https://developer.intuit.com/app/developer/qbo/docs/go-live/publish-app",
+      "time": "Not published"
+    },
+    {
+      "actor": "provider",
+      "title": "Questionnaire approval",
+      "detail": "Intuit does not publish a turnaround for questionnaire approval, only for the App Store review stages. Plan for it as an unknown and start it before you need it.",
+      "url": "https://developer.intuit.com/app/developer/qbo/docs/go-live/publish-app",
+      "time": "Not published"
+    },
+    {
+      "actor": "you",
+      "title": "Ship semi-privately if that is enough",
+      "detail": "Once you have production credentials the app is live and functional, and Intuit says you can share the URL with other developers or users, keeping it semi-private. App Store listing is a separate decision, not a requirement for connecting real companies.",
+      "url": "https://developer.intuit.com/app/developer/qbo/docs/go-live/publish-app",
+      "time": "Same day once approved"
+    },
+    {
+      "actor": "provider",
+      "title": "Three-part App Store review, only if you list",
+      "detail": "Technical review responds within 10 business days of your confirming readiness, following a call Intuit sets up within two business days of submission. A third-party security team then runs a detailed scan, up to 30 business days. Marketing review responds within 5 business days of security approval, and reviews each country's app card separately.",
+      "url": "https://developer.intuit.com/app/developer/qbo/docs/go-live/list-on-the-app-store/what-to-expect-during-the-review",
+      "time": "~45 business days of response time"
+    }
+  ],
+  "blockers": [
+    {
+      "symptom": "The Show Credentials switch is not there and you cannot find your production keys.",
+      "cause": "The App Assessment Questionnaire has not been approved. Intuit states the switch appears only after approval.",
+      "fix": "Complete the questionnaire under Keys and credentials, Production, Compliance. Nothing else reveals the keys, and there is no workaround for production company files."
+    },
+    {
+      "symptom": "You cannot submit for production because of missing URLs.",
+      "cause": "Intuit states the End User License Agreement and Privacy Policy URLs are required before you can get production credentials.",
+      "fix": "Publish both before you start the production flow. These are frequently the long pole for a small team."
+    },
+    {
+      "symptom": "The app fails a review stage and the whole thing restarts.",
+      "cause": "If an app fails any stage of the review you must fix the issues and resubmit to continue the process, and medium-priority or higher technical issues require resubmission.",
+      "fix": "Use Intuit's own expedite list: a test environment with credentials, a support ticket describing the data flow, a video, documentation, and a step-by-step testing guide. These are explicitly named as what speeds the review up."
+    },
+    {
+      "symptom": "Your listing passes and then comes under review again later.",
+      "cause": "Intuit reviews all published apps on an annual basis, or more frequently at its discretion.",
+      "fix": "Treat compliance as an ongoing cost, not a launch task."
+    }
+  ],
+  "ship_today": {
+    "strategy": "Build the whole thing in a sandbox company today, which needs no approval at all, and start the App Assessment Questionnaire in parallel on day one rather than when the code is finished. If you only need a handful of named customers, production credentials plus a shared URL is a supported semi-private path and skips the App Store review entirely.",
+    "ceiling": "Sandbox companies only until the questionnaire is approved. No real QuickBooks data before that point."
+  },
+  "watch_out": [
+    "Composio's managed QuickBooks app removes this entire sequence for anyone who does not need their own branding or scopes. On a provider where the gate is compliance rather than engineering, that is the most valuable managed app in the directory.",
+    "The review emails go to the mailbox associated with the developer account, and with the teams feature to the account that created the app. A misrouted email is a common cause of apparent silence.",
+    "Intuit says response times are estimates only and do not constitute a guarantee or contractual commitment.",
+    "Marketing review assesses each country's app card individually, so a multi-country launch is not one review."
+  ],
+  "tokens": {
+    "access": "Not read. The OAuth 2.0 reference page was not opened during this research pass.",
+    "refresh": "Not read.",
+    "rotation": "Not read."
+  },
+  "rate_limits": "Not read.",
+  "sources": [
+    { "url": "https://developer.intuit.com/app/developer/qbo/docs/go-live/publish-app", "title": "Publish your app", "kind": "official", "read": "2026-12-22" },
+    { "url": "https://developer.intuit.com/app/developer/qbo/docs/go-live/list-on-the-app-store/what-to-expect-during-the-review", "title": "What to expect during the app review process", "kind": "official", "read": "2026-12-22" }
+  ],
+  "evidence": {
+    "level": "docs-verified",
+    "tested": [
+      "Both Intuit pages were opened in a real browser after automated fetching failed. A plain HTTP fetch of these URLs returns an empty JavaScript shell of about 55 characters, so any tool that scrapes them without rendering gets nothing. The content below was read from the rendered page.",
+      "The production credentials gate was read verbatim: the Show Credentials switch appears only after the App Assessment Questionnaire is approved.",
+      "The three published review response times, 10, 30 and 5 business days, were read verbatim from Intuit's own table.",
+      "Intuit's own 30 minute estimate for the App Details step was read verbatim.",
+      "The annual re-review of published apps was read verbatim."
+    ],
+    "unverified": [
+      "Turnaround for App Assessment Questionnaire approval is not published anywhere we found, and it is the gate that matters most.",
+      "Token lifetimes, refresh token rotation and rate limits were not read in this pass, so this guide states none. Earlier search results mentioned a 100 day refresh token rotation detail, which we could not confirm against the documentation and therefore excluded.",
+      "Scope strings in the ladder are the standard Intuit scopes but were not read from the rendered scope reference page in this pass.",
+      "Whether review is required for private apps that connect to production companies, which search results asserted, was not confirmed on the rendered pages. What the pages do confirm is the questionnaire gate on production credentials, which has the same practical effect."
+    ]
+  },
+  "generated": "curated",
+  "updated": "2026-12-22"
+}

@@ -1,0 +1,187 @@
+{
+  "slug": "google-gmail",
+  "name": "Google (Gmail, Drive, Calendar)",
+  "website": "https://developers.google.com",
+  "category": "Productivity",
+  "composio": {
+    "toolkit": "GMAIL",
+    "managed": true,
+    "note": "Gmail, Google Calendar, Google Drive, Sheets, Docs and more are all in Composio's managed OAuth directory. For Google this is the single highest-value managed app, because registering your own with restricted scopes means an annual third-party security assessment. Unless you need your own brand on the consent screen or scopes Composio's app does not request, use the managed app."
+  },
+  "tier": 4,
+  "gate": "third-party-audit",
+  "verdict": "Google is the provider where the scope you pick decides whether setup takes an afternoon or a quarter. Non-sensitive scopes need no verification at all. Sensitive scopes need verification and a demo video, stated at up to 10 days. Restricted scopes, which is where most of Gmail and full Drive access sits, additionally require a CASA security assessment by a Google-approved third-party assessor, repeated at least every 12 months. Until you are verified, your app has a lifetime cap of 100 users that can never be reset.",
+  "headline": {
+    "to_test_connection": "1 hour",
+    "to_public_launch": "2 to 3 days non-sensitive, ~2 weeks sensitive, several weeks plus audit restricted",
+    "cost": "$0 non-sensitive, paid assessor for restricted",
+    "review": "Verification plus annual audit"
+  },
+  "time": {
+    "first_connection": {
+      "value": "30 to 60 minutes",
+      "basis": "docs",
+      "note": "Create the Cloud project, configure branding, add the OAuth client, add yourself as a test user. Nothing is reviewed at this stage."
+    },
+    "public_launch": {
+      "value": "Non-sensitive: 2 to 3 business days. Sensitive: up to 10 days. Restricted: several weeks plus an assessment Google initiates.",
+      "basis": "docs",
+      "note": "Google's own wording for restricted scopes is that the process 'can potentially take several weeks to complete', and the Trust and Safety team contacts you when it is time to begin the security assessment, so you do not control the start date."
+    }
+  },
+  "prereqs": [
+    "A Google Cloud project with the relevant API enabled.",
+    "A publicly accessible homepage that describes what the app does. It cannot be only a login page and cannot be reachable only to logged-in users.",
+    "A privacy policy visible to users and hosted on the same domain as the homepage, linked from the consent screen.",
+    "Domain ownership verified in Google Search Console for your authorized domains. Only the top private domain needs verifying.",
+    "For sensitive or restricted scopes: an unlisted YouTube demo video in English showing the grant flow, the app name on the consent screen, the OAuth client ID in the address bar, and the functionality each scope enables."
+  ],
+  "scope_ladder": [
+    {
+      "band": "Non-sensitive",
+      "scopes": ["openid", "userinfo.email", "userinfo.profile"],
+      "unlocks": "Sign-in and basic identity",
+      "consequence": "Google's FAQ: if an app uses only non-sensitive scopes, verification is not mandatory. Apps requesting only these three are also exempt from the 7-day test-user token expiry.",
+      "tier": 1
+    },
+    {
+      "band": "Per-file Drive",
+      "scopes": ["drive.file"],
+      "unlocks": "See, edit, create and delete only the specific Drive files the user opens with your app",
+      "consequence": "Widely used specifically to avoid verification, because the user picks each file. Google's docs do not state its category on the pages we read, so confirm it on the Data Access screen in the Console, which shows the category when you add a scope.",
+      "tier": 1
+    },
+    {
+      "band": "Sensitive",
+      "scopes": ["calendar.events", "calendar.events.readonly", "contacts"],
+      "unlocks": "Read and write calendar events, contacts",
+      "consequence": "Verification required. Google names reading events stored in Google Calendar as an example of a sensitive scope. Adds a per-scope justification explaining why a narrower scope is not sufficient, plus the demo video. Stated at up to 10 days.",
+      "tier": 3
+    },
+    {
+      "band": "Restricted",
+      "scopes": ["gmail.readonly", "gmail.modify", "drive", "drive.readonly"],
+      "unlocks": "Full mailbox or full Drive access",
+      "consequence": "Verification plus a CASA security assessment by an independent Google-approved assessor, at assurance level AL1 or AL2, revalidated at least every 12 months after the Letter of Assessment approval date. This is the expensive path.",
+      "tier": 4
+    }
+  ],
+  "steps": [
+    {
+      "actor": "agent",
+      "title": "Decide the scope band before anything else",
+      "detail": "On Google, the scope determines the entire project plan. Write down the narrowest scope that does the job and check its category on the Console's Data Access screen, which labels each scope as you add it. Moving from drive.readonly to drive.file can remove an annual audit from your roadmap.",
+      "url": "https://developers.google.com/identity/protocols/oauth2/scopes",
+      "time": "30 min"
+    },
+    {
+      "actor": "you",
+      "title": "Create the OAuth client and branding",
+      "detail": "In Google Cloud Console configure OAuth App Branding with app name, logo, support email and developer contact, add your Authorized Domains before the redirect URIs, then create a Web application OAuth client. Google's docs warn not to use names that may be confused with Google's or other organizations' brands.",
+      "url": "https://support.google.com/cloud/answer/15549049",
+      "time": "30 min"
+    },
+    {
+      "actor": "you",
+      "title": "Set the redirect URI exactly",
+      "detail": "Google requires the scheme, case and trailing slash to all match. HTTPS only, except localhost which is exempt. No wildcards, no raw IP hosts other than loopback, and the TLD must be on the public suffix list. Add the Composio callback to Authorized Domains as well as to the client.",
+      "url": "https://developers.google.com/identity/protocols/oauth2/web-server",
+      "time": "10 min"
+    },
+    {
+      "actor": "you",
+      "title": "Test with the 100 test-user allowance, knowing tokens die in 7 days",
+      "detail": "In Testing status you may list up to 100 test users. Authorizations by a test user expire 7 days from consent, and the refresh token expires with them. Apps requesting only openid, userinfo.email and userinfo.profile are exempt. Do not build a pilot on Testing status.",
+      "url": "https://support.google.com/cloud/answer/15549945",
+      "time": "Same day"
+    },
+    {
+      "actor": "you",
+      "title": "Publish, and understand the 100-user lifetime cap",
+      "detail": "In production with unapproved sensitive or restricted scopes, Google shows an unverified app warning and applies a user cap of 100 new users in total after the warning first appears. The cap applies over the entire lifetime of the project and cannot be reset or changed. Burning it on testing is a common and unrecoverable mistake.",
+      "url": "https://support.google.com/cloud/answer/15549945",
+      "time": "Immediate"
+    },
+    {
+      "actor": "you",
+      "title": "Submit for verification",
+      "detail": "Brand verification runs an automated check in a few minutes and a manual review usually taking 2 to 3 business days; a compliant result is valid for 7 days before you must publish. Sensitive and restricted scopes add the data access review with justifications and the demo video.",
+      "url": "https://developers.google.com/identity/protocols/oauth2/production-readiness/sensitive-scope-verification",
+      "time": "2 to 3 days, plus up to 10 days for sensitive"
+    },
+    {
+      "actor": "provider",
+      "title": "CASA security assessment, if restricted",
+      "detail": "Every app requesting restricted data that can access it from or through a third-party server must pass a security assessment from a Google-empanelled assessor using the App Defense Alliance CASA framework. Google's Trust and Safety team contacts you when it is time to initiate it. It must be repeated at least every 12 months.",
+      "url": "https://developers.google.com/identity/protocols/oauth2/production-readiness/restricted-scope-verification",
+      "time": "Several weeks, annually"
+    }
+  ],
+  "blockers": [
+    {
+      "symptom": "Your pilot users stop working exactly one week after they connect.",
+      "cause": "The project is in Testing publishing status, where authorizations by a test user expire seven days from consent and the refresh token expires too.",
+      "fix": "Move to In production. Testing status is for development only. Note the exemption: apps requesting only openid, userinfo.email and userinfo.profile do not expire after 7 days, which is why some sign-in-only apps never notice this."
+    },
+    {
+      "symptom": "New users suddenly cannot connect and you have not changed anything.",
+      "cause": "You have hit the 100-user cap for an app showing the unverified app screen. Google states it applies over the entire lifetime of the project and cannot be reset or changed.",
+      "fix": "There is no reset. Request verification. The only mitigation is to never point internal testing or demos at the production project before verification: use test users or a separate project. The cap does not apply if you request only approved sensitive or restricted scopes."
+    },
+    {
+      "symptom": "admin_policy_enforced on Google Workspace accounts.",
+      "cause": "The user's Workspace administrator restricts access to sensitive scopes to OAuth client IDs the organization explicitly marks as trusted.",
+      "fix": "Nothing you can fix in your own project. Organization administrators are the only accounts that can allowlist the app for their domain. Publish your client ID prominently and give customers allowlisting instructions."
+    },
+    {
+      "symptom": "redirect_uri_mismatch even though the URI looks right.",
+      "cause": "Google matches scheme, case and trailing slash exactly, and the redirect URI's domain must also appear in Authorized Domains.",
+      "fix": "Copy the string character for character into both places, and add the authorized domain before the redirect URI."
+    },
+    {
+      "symptom": "Verification is rejected for the homepage.",
+      "cause": "The homepage must be publicly accessible rather than behind a login, must not be only a login page, and must describe the app's functionality. The privacy policy must sit on the same domain and be linked from the consent screen.",
+      "fix": "Put up a real marketing page before submitting. This is the most common avoidable rejection and it costs a full review cycle."
+    }
+  ],
+  "ship_today": {
+    "strategy": "If you can do the job with drive.file or with non-sensitive scopes, you can launch publicly today with no verification. If you need Gmail, the honest fastest path to real users is Composio's managed app, which already carries the verification and assessment, while you decide whether your own app is worth an annual audit.",
+    "ceiling": "Your own unverified app: 100 users, lifetime, unresettable, plus an unverified app warning on every consent screen."
+  },
+  "watch_out": [
+    "Personal mode apps need no verification, are not subject to the user cap or the 7-day expiry, and show no unverified screen, but they are limited to the creating account and the setting cannot be changed later. Useful for a personal agent, useless for a product.",
+    "A domain-wide installation removes the need for brand verification but does not remove app verification if you use sensitive or restricted scopes, because it lets a domain admin grant access to all their users' data.",
+    "Google's docs point to the OAuth API Verification FAQ for the current list of sensitive and restricted scopes, but that FAQ did not contain a list when we read it. The Console's Data Access screen is the reliable source.",
+    "The restricted-scope page calls the outcome a Letter of Assessment and the Cloud support article calls it a Letter of Validation. Same thing, two names.",
+    "If your product is a task automation platform, the demo video must additionally show multiple API workflows being created and automated, and in which directions user data flows."
+  ],
+  "tokens": {
+    "access": "Standard Google OAuth access tokens, typically 1 hour via expires_in.",
+    "refresh": "Long-lived in production. In Testing status, 7 days from consent, with the documented exemption for openid, userinfo.email and userinfo.profile only.",
+    "rotation": "Refresh tokens are reusable. Request offline access to receive one."
+  },
+  "rate_limits": "Per-API quotas set in Google Cloud Console rather than a single OAuth limit. Gmail, Drive and Calendar each have their own per-user and per-project quotas.",
+  "sources": [
+    { "url": "https://developers.google.com/identity/protocols/oauth2/production-readiness/restricted-scope-verification", "title": "Restricted scope verification", "kind": "official", "read": "2026-12-22" },
+    { "url": "https://developers.google.com/identity/protocols/oauth2/production-readiness/sensitive-scope-verification", "title": "Sensitive scope verification", "kind": "official", "read": "2026-12-22" },
+    { "url": "https://support.google.com/cloud/answer/13465431", "title": "Security Assessment (CASA)", "kind": "official", "read": "2026-12-22" },
+    { "url": "https://support.google.com/cloud/answer/15549945", "title": "User type, publishing status and user cap", "kind": "official", "read": "2026-12-22" },
+    { "url": "https://support.google.com/cloud/answer/9110914", "title": "OAuth API verification FAQ", "kind": "official", "read": "2026-12-22" },
+    { "url": "https://support.google.com/cloud/answer/15549049", "title": "Manage OAuth App Branding", "kind": "official", "read": "2026-12-22" },
+    { "url": "https://developers.google.com/identity/protocols/oauth2/web-server", "title": "Using OAuth 2.0 for web server applications", "kind": "official", "read": "2026-12-22" }
+  ],
+  "evidence": {
+    "level": "docs-verified",
+    "tested": [
+      "The 100-user lifetime cap, its unresettable nature, and the 7-day test-user token expiry were all read verbatim on Google's own support pages, not from blog posts.",
+      "Two URLs commonly cited for this topic are dead or moved: the basic-verification developer page returns 404, and support article 10311615 now serves the branding page rather than the publishing-status page. The live equivalents are linked in Sources."
+    ],
+    "unverified": [
+      "Google does not publish the cost of a CASA assessment anywhere we could find. Community posts mention figures around a few hundred dollars per app but no official source confirms any number, so this guide states no price.",
+      "Google's docs do not classify individual scopes as sensitive or restricted on the scopes reference page we read, so the specific classification of gmail.readonly and drive.file is marked unconfirmed here even though it is widely reported. Check the Console's Data Access screen.",
+      "Whether using a third party that already holds verification removes your own verification requirement is not addressed anywhere in Google's docs."
+    ]
+  },
+  "generated": "curated",
+  "updated": "2026-12-22"
+}

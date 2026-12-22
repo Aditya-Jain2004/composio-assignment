@@ -1,0 +1,86 @@
+{
+  "slug": "discord",
+  "name": "Discord",
+  "website": "https://discord.com/developers",
+  "category": "Communication",
+  "composio": {
+    "toolkit": "DISCORD",
+    "managed": true,
+    "note": "Discord and Discord Bot are both in Composio's managed OAuth directory as separate toolkits."
+  },
+  "tier": 2,
+  "gate": "soft-cap",
+  "verdict": "Plain user OAuth on Discord has no approval requirement at all. Bots are different, and the numbers are the whole story: an app must be verified once it is in 100 or more servers, and privileged intents, which include message content, must be toggled in the portal and then approved after verification. Separately, an app with more than 10,000 unique users who can see it requires review for continued access to privileged intents, re-applied annually. If your agent reads message content, that is the constraint to plan around.",
+  "headline": {
+    "to_test_connection": "15 min",
+    "to_public_launch": "Same day under thresholds",
+    "cost": "$0",
+    "review": "At 100 servers or 10k users"
+  },
+  "time": {
+    "first_connection": { "value": "10 to 20 minutes", "basis": "docs", "note": "Register the application, copy client ID and secret, register a redirect URI." },
+    "public_launch": { "value": "Same day while under the thresholds", "basis": "docs", "note": "Discord publishes no turnaround for verification or privileged intent review. The verification help article was unreachable when we checked, so this guide does not quote a timeline." }
+  },
+  "prereqs": [
+    "A Discord account and a registered application.",
+    "For a bot others can add: the Public Bot checkbox enabled.",
+    "For privileged intents: the intent toggled on the Bot page in the Developer Portal, and approval after verification once the app qualifies."
+  ],
+  "scope_ladder": [
+    { "band": "Identity", "scopes": ["identify", "email", "guilds", "connections"], "unlocks": "Who the user is and which servers they are in", "consequence": "No approval note in Discord's scope table.", "tier": 1 },
+    { "band": "Bot install", "scopes": ["bot", "applications.commands"], "unlocks": "Adds the bot to a server the user has rights in", "consequence": "No approval while under 100 servers. applications.commands is included by default with the bot scope.", "tier": 1 },
+    { "band": "Privileged intents", "scopes": ["MESSAGE_CONTENT", "GUILD_MEMBERS", "GUILD_PRESENCES"], "unlocks": "Reading message content, member lists, presence", "consequence": "These are gateway intents rather than OAuth scopes. Toggle in the portal under 10,000 users; above that, review is required for continued access, re-applied annually. Passing an unapproved privileged intent closes the connection with close code 4014.", "tier": 3 },
+    { "band": "Partner-only scopes", "scopes": ["dm_channels.read", "identify.premium", "applications.builds.upload", "rpc.*", "voice"], "unlocks": "Direct message channels, premium status, RPC and voice", "consequence": "Discord's table marks these as only available to approved partners. You inquire through a Discord account representative.", "tier": 4 }
+  ],
+  "steps": [
+    { "actor": "you", "title": "Register the application", "detail": "Create the application in the Developer Portal and retrieve the client ID and client secret. Register the redirect URI on the application.", "url": "https://discord.com/developers/applications", "time": "10 min" },
+    { "actor": "you", "title": "Decide whether you need a bot at all", "detail": "If your agent only needs to know who the user is and which servers they belong to, use user OAuth with identify and guilds and skip the entire bot verification track. Many agent use cases do not need a bot.", "url": "https://docs.discord.com/developers/topics/oauth2", "time": "30 min of design" },
+    { "actor": "you", "title": "If you need a bot, mark it public", "detail": "Discord's docs: if Public Bot is unchecked, only you can add the bot to servers. If marked public, anyone with your bot's URL can add it to servers in which they have proper permissions.", "url": "https://docs.discord.com/developers/topics/oauth2", "time": "2 min" },
+    { "actor": "you", "title": "Toggle only the privileged intents you need", "detail": "Bot page > Privileged Gateway Intents. Discord's wording is that you may only toggle privileged intents that your bot requires to function. Under 10,000 users you can simply enable them; above that, review is required.", "url": "https://docs.discord.com/developers/events/gateway", "time": "5 min" },
+    { "actor": "provider", "title": "Verification at 100 servers, intent approval after", "detail": "Verification is required for apps in 100 or more servers, and for verified apps the privileged intent must also be approved after the verification process. Verified bots have no maximum number of servers. Approved apps are notified annually to reapply.", "url": "https://docs.discord.com/developers/events/gateway", "time": "Not published" }
+  ],
+  "blockers": [
+    { "symptom": "The gateway connection closes immediately with code 4014.", "cause": "You passed a privileged intent that has not been configured or approved for your app.", "fix": "Toggle the intent in the Developer Portal. If the app qualifies for verification, it must also be approved for the intent before it can be used." },
+    { "symptom": "Your bot cannot be added to a 101st server.", "cause": "Verification is required for apps in 100 or more servers.", "fix": "Start verification well before you reach 100. Discord publishes no turnaround, and we could not read the verification article because it returned HTTP 403, so treat the timeline as unknown and front-load it." },
+    { "symptom": "Requesting a scope produces an error or odd behaviour.", "cause": "Discord's docs warn that some scopes require approval, and requesting them without approval may cause errors or undocumented behaviour in the OAuth2 flow.", "fix": "Check the scope table for the partner-only note before requesting. For those, speak to a Discord account representative." },
+    { "symptom": "Users must re-authorize when their token expires.", "cause": "The implicit grant returns no refresh token.", "fix": "Use the authorization code flow with PKCE, which Discord recommends for production." }
+  ],
+  "ship_today": {
+    "strategy": "If user OAuth is enough, ship immediately with no thresholds in play. If you need a bot, ship public and enable only the privileged intents you require; under 100 servers and 10,000 users nothing is reviewed.",
+    "ceiling": "100 servers triggers verification. 10,000 unique users who can see the app triggers privileged intent review, renewed annually."
+  },
+  "watch_out": [
+    "Bots are added to servers through the OAuth2 API and cannot accept normal invites.",
+    "Revoking a token revokes any active access or refresh tokens associated with that authorization.",
+    "An invalid request ban applies at 10,000 responses of 401, 403 or 429 per 10 minutes. A buggy retry loop can get your app blocked.",
+    "Discord says rate limits should not be hard coded into your app."
+  ],
+  "tokens": {
+    "access": "Returned as expires_in. Discord's example shows 604800 (7 days), presented as an example rather than a guarantee.",
+    "refresh": "Supported via grant_type=refresh_token. Lifetime not stated.",
+    "rotation": "Not stated in the docs."
+  },
+  "rate_limits": "50 requests per second globally per bot or user, not per route. Interaction endpoints are exempt from the global limit. 120 gateway events per connection every 60 seconds, and 1,000 IDENTIFY calls per 24 hours. Invalid request ban at 10,000 per 10 minutes.",
+  "sources": [
+    { "url": "https://docs.discord.com/developers/topics/oauth2", "title": "OAuth2", "kind": "official", "read": "2026-12-22" },
+    { "url": "https://docs.discord.com/developers/events/gateway", "title": "Gateway, including privileged intents", "kind": "official", "read": "2026-12-22" },
+    { "url": "https://docs.discord.com/developers/topics/rate-limits", "title": "Rate limits", "kind": "official", "read": "2026-12-22" }
+  ],
+  "evidence": {
+    "level": "partial",
+    "tested": [
+      "The 100-server verification requirement and the privileged intent approval rule were read verbatim on Discord's gateway page.",
+      "The 10,000 user threshold for privileged intent review and the annual reapplication were read verbatim.",
+      "The partner-only scope list was read verbatim from the OAuth2 scope table."
+    ],
+    "unverified": [
+      "Discord's verification help article returned HTTP 403, so the verification criteria, what the process involves and its turnaround are all unverified here.",
+      "Redirect URI rules are not documented: no stated https requirement, localhost policy or exact-match rule.",
+      "Access token lifetime is only shown as an example value.",
+      "Refresh token rotation is not documented.",
+      "Whether a privacy policy or Developer Program membership is required is not stated."
+    ]
+  },
+  "generated": "curated",
+  "updated": "2026-12-22"
+}

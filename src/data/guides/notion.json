@@ -1,0 +1,164 @@
+{
+  "slug": "notion",
+  "name": "Notion",
+  "website": "https://www.notion.com",
+  "category": "Productivity",
+  "composio": {
+    "toolkit": "NOTION",
+    "managed": true,
+    "note": "Notion is in Composio's managed OAuth directory."
+  },
+  "tier": 1,
+  "gate": "none",
+  "verdict": "Notion is genuinely self-serve. A public connection installable in any workspace works as soon as you have client credentials and a redirect URI, with no review and no user cap. Marketplace listing exists but is explicitly optional. The thing that catches people is not approval, it is the page picker: your integration can only see pages the user individually selected, so an agent that assumes workspace-wide access will quietly return nothing.",
+  "headline": {
+    "to_test_connection": "20 min",
+    "to_public_launch": "Same day",
+    "cost": "$0",
+    "review": "Only for Marketplace"
+  },
+  "time": {
+    "first_connection": {
+      "value": "15 to 30 minutes",
+      "basis": "docs",
+      "note": "Create the connection, choose OAuth, add redirect URIs, set Installable in to Any workspace."
+    },
+    "public_launch": {
+      "value": "Same day",
+      "basis": "docs",
+      "note": "Notion's docs say authorization can start as soon as client credentials and the redirect URI are configured, and that Marketplace submission or review is not required."
+    }
+  },
+  "prereqs": [
+    "A Notion account. Workspace owner rights are required to create an internal connection; the docs do not state the same for public connections.",
+    "A redirect URI.",
+    "For Marketplace listing only: owner or admin of your Marketplace profile, plus listing name, description, category, tags, images and logo."
+  ],
+  "scope_ladder": [
+    {
+      "band": "Read only",
+      "scopes": ["Read content", "No user information"],
+      "unlocks": "Read pages and databases the user shared",
+      "consequence": "Easiest for a workspace admin to approve. Notion's own advice: the fewer capabilities you request, the more likely a workspace admin will be able to install your connection.",
+      "tier": 1
+    },
+    {
+      "band": "Read and write content",
+      "scopes": ["Read content", "Update content", "Insert content"],
+      "unlocks": "Create and edit pages",
+      "consequence": "No review. The standard set for an agent that writes back.",
+      "tier": 1
+    },
+    {
+      "band": "User information with emails",
+      "scopes": ["User information with email addresses"],
+      "unlocks": "List all users, retrieve a user, including email",
+      "consequence": "No review, but it is the capability admins question most. Request 'without email addresses' unless you genuinely need to match identities.",
+      "tier": 2
+    },
+    {
+      "band": "Agent editing",
+      "scopes": ["Edit selected agents"],
+      "unlocks": "Modify Notion agents",
+      "consequence": "A public connection can request it only if it is installed in a single workspace, which effectively rules it out for a distributed integration.",
+      "tier": 3
+    }
+  ],
+  "steps": [
+    {
+      "actor": "you",
+      "title": "Create the connection",
+      "detail": "Enter a connection name, choose OAuth as the authentication method, add your redirect URIs, and set Installable in to Any workspace. Installation scope is set once at creation time and cannot be changed afterward, and the workspace you are in becomes the development workspace, also permanent.",
+      "url": "https://app.notion.com/developers/connections",
+      "time": "10 min"
+    },
+    {
+      "actor": "you",
+      "title": "Set capabilities deliberately",
+      "detail": "Capabilities live on the Configuration tab and are grouped into Content, Comments, Agent and User. Changing them later forces every existing user to re-authenticate, so decide before you have users.",
+      "url": "https://developers.notion.com/reference/capabilities",
+      "time": "10 min"
+    },
+    {
+      "actor": "you",
+      "title": "Wire up Composio or your own callback",
+      "detail": "Copy the Client ID and Client Secret from the Configuration tab into a Composio custom auth config, with the redirect URI matching on both sides. Note that redirect_uri is required on the token request whenever you configured more than one redirect URI.",
+      "url": "https://docs.composio.dev/docs/custom-auth-configs",
+      "time": "10 min"
+    },
+    {
+      "actor": "you",
+      "title": "Design for the page picker",
+      "detail": "At consent the user chooses specific pages. The picker only shows pages the user has full access to, and selecting a parent grants access to its children. Build an onboarding step that tells users what to select, and handle the empty case.",
+      "url": "https://developers.notion.com/docs/authorization",
+      "time": "1 to 2 hours of product work"
+    },
+    {
+      "actor": "provider",
+      "title": "Nothing, unless you want a listing",
+      "detail": "Notion states that public connections must pass a security review before being listed on the Marketplace, and that you can create and use a public connection without listing it. Listing feedback comes within 5 to 10 business days.",
+      "url": "https://developers.notion.com/guides/connections-and-tokens/public-integrations/marketplace-listing",
+      "time": "0, or 5 to 10 business days for a listing"
+    }
+  ],
+  "blockers": [
+    {
+      "symptom": "The connection succeeds but every API call returns nothing.",
+      "cause": "The user did not select any pages in the picker, or selected pages your agent does not query. Access is per user and per page, not per workspace.",
+      "fix": "Treat page selection as a first-class onboarding step with screenshots. Tell users they can return later to change page access. Consider offering a template the user duplicates, which Notion supports as an alternative to picking pages."
+    },
+    {
+      "symptom": "A user authorized but you have no token.",
+      "cause": "If the user clicks Allow access and the rest of the auth flow is not completed, the connection does not get access to the pages that were selected.",
+      "fix": "Make sure your callback handler completes the token exchange reliably, and re-prompt rather than assuming the grant persisted."
+    },
+    {
+      "symptom": "All your users are suddenly logged out after a deploy.",
+      "cause": "You changed capabilities. For public connections, users must re-authenticate if the capabilities changed since they last authenticated.",
+      "fix": "Batch capability changes and warn users. Do not treat capabilities as a runtime config."
+    },
+    {
+      "symptom": "You need to change which workspaces can install it.",
+      "cause": "Installation scope is set once at creation and cannot be changed.",
+      "fix": "Create a new connection. Pick Any workspace at creation even if you are starting small."
+    }
+  ],
+  "ship_today": {
+    "strategy": "Create a public connection set to Any workspace and ship. No review, no cap, no privacy policy requirement documented. Spend the time you saved on the page-picker onboarding, which is what actually determines whether your agent works.",
+    "ceiling": "None documented. Rate limits are the only ceiling: 180 requests per minute per connection on most plans, 600 on Business and Enterprise."
+  },
+  "watch_out": [
+    "Notion's docs do not state whether access tokens from the authorization-code flow expire. The token response schema has no expires_in for that grant. Store the pair Notion returns and handle refresh if a refresh token is present, rather than assuming either behaviour.",
+    "Redirect URI rules are not documented at all: no stated https requirement, no stated localhost policy, no stated exact-match rule. Test rather than assume.",
+    "Public connections act on behalf of the individual user who authorized them, so the token is tied to that user and each prospective user must run the flow themselves.",
+    "The Marketplace only accepts connections set to Any workspace. Internal connections and workspace-restricted OAuth integrations are not eligible."
+  ],
+  "tokens": {
+    "access": "Not stated in Notion's docs for the authorization-code grant. No expires_in field appears in that response schema.",
+    "refresh": "Supported. grant_type=refresh_token with HTTP Basic client credentials. Expiry not stated.",
+    "rotation": "A refresh returns a new access token and a new refresh token. Whether the old refresh token is invalidated immediately is not stated."
+  },
+  "rate_limits": "600 requests per minute per connection on Business and Enterprise, 180 on all other plans. A separate limit is shared across all of a workspace's connections. 429 with error code rate_limited and a Retry-After header; 529 service_overload is also retryable.",
+  "sources": [
+    { "url": "https://developers.notion.com/docs/authorization", "title": "Authorization", "kind": "official", "read": "2026-12-22" },
+    { "url": "https://developers.notion.com/reference/capabilities", "title": "Capabilities", "kind": "official", "read": "2026-12-22" },
+    { "url": "https://developers.notion.com/guides/connections-and-tokens/public-integrations/overview", "title": "Public integrations overview", "kind": "official", "read": "2026-12-22" },
+    { "url": "https://developers.notion.com/guides/connections-and-tokens/public-integrations/marketplace-listing", "title": "Marketplace listing", "kind": "official", "read": "2026-12-22" },
+    { "url": "https://developers.notion.com/reference/request-limits", "title": "Request limits", "kind": "official", "read": "2026-12-22" }
+  ],
+  "evidence": {
+    "level": "docs-verified",
+    "tested": [
+      "The statement that Marketplace submission or review is not required to start authorization was read verbatim on Notion's authorization page.",
+      "The page-picker behaviour, including that it only displays pages the user has full access to, was read verbatim."
+    ],
+    "unverified": [
+      "Access token lifetime for the authorization-code flow is not documented.",
+      "Redirect URI rules are not documented.",
+      "Whether a public connection requires workspace owner rights to create is not documented, only the internal case is.",
+      "No privacy policy or support URL requirement appears on the listing pages we read, which is unusual enough to be worth confirming before relying on it."
+    ]
+  },
+  "generated": "curated",
+  "updated": "2026-12-22"
+}

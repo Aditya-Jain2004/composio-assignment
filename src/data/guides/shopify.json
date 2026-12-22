@@ -1,0 +1,183 @@
+{
+  "slug": "shopify",
+  "name": "Shopify",
+  "website": "https://shopify.dev",
+  "category": "Commerce",
+  "composio": {
+    "toolkit": "SHOPIFY",
+    "managed": false,
+    "note": "Shopify was not in the Composio-managed OAuth list when we checked, which means you must register your own app. Confirm with the toolkit API, because the managed list changes: GET https://backend.composio.dev/api/v3.1/toolkits/shopify and read composio_managed_auth_schemes."
+  },
+  "tier": 3,
+  "gate": "platform-review",
+  "verdict": "Shopify is the provider where the usual escape hatch does not exist. Developers assume an unlisted app skips review; Shopify's own help pages say both listed and unlisted public apps undergo app review. The only review-free option is a custom app, which cannot be installed on stores in other organizations at all. On top of app review there is a separate protected customer data approval if you touch any customer name, address, email or phone, and two hard deadlines in late 2026 and early 2027 around expiring tokens.",
+  "headline": {
+    "to_test_connection": "1 hour",
+    "to_public_launch": "Weeks, review required",
+    "cost": "$0",
+    "review": "Mandatory for all public apps"
+  },
+  "time": {
+    "first_connection": {
+      "value": "30 to 90 minutes",
+      "basis": "docs",
+      "note": "Create the app in the Dev Dashboard and install on a development store. Protected customer data can be configured on a development store without submitting for review, which makes local development straightforward."
+    },
+    "public_launch": {
+      "value": "Not published by Shopify",
+      "basis": "community",
+      "note": "Shopify does not publish a review turnaround on the pages we read. Community reports describe multi-week waits. Treat any number you see as anecdotal and plan around a mandatory review of unknown length."
+    }
+  },
+  "prereqs": [
+    "A Shopify Partner organization and the App developer role in the Dev Dashboard.",
+    "Valid TLS/SSL certificate.",
+    "A privacy policy.",
+    "A screencast demonstrating onboarding and the features described in your listing, in English or with English subtitles.",
+    "Test account credentials in your testing instructions, plus a dedicated test account exempted from 2FA, OTP or SSO challenges, or static verification codes.",
+    "An emergency developer contact in the Partner Dashboard.",
+    "A development store that showcases your app."
+  ],
+  "scope_ladder": [
+    {
+      "band": "Non-customer data",
+      "scopes": ["read_products", "write_products", "read_inventory"],
+      "unlocks": "Catalogue and inventory",
+      "consequence": "Still requires app review for a public app, but no protected customer data request.",
+      "tier": 3
+    },
+    {
+      "band": "Protected customer data level 1",
+      "scopes": ["read_customers (excluding PII fields)", "read_orders"],
+      "unlocks": "Customer data excluding name, address, phone and email",
+      "consequence": "Public apps need a review to access level 1. Requires implementing level 1 requirements including encryption at rest and in transit, and data protection agreements with merchants.",
+      "tier": 3
+    },
+    {
+      "band": "Protected customer data level 2",
+      "scopes": ["Name", "Address", "Email", "Phone fields"],
+      "unlocks": "Customer PII",
+      "consequence": "Each field is requested individually. Adds participation in data protection reviews and encryption of data backups. For custom apps, the merchant's store must be on the Grow plan or higher.",
+      "tier": 4
+    },
+    {
+      "band": "Individually granted scopes",
+      "scopes": ["read_all_orders", "write_payment_mandate", "write_checkout_extensions_apis", "read_advanced_dom_pixel_events", "read_checkout_extensions_chat"],
+      "unlocks": "Orders beyond 60 days, payments, checkout extensions",
+      "consequence": "Shopify grants some access scopes to individual apps rather than to every app that declares them, and requires a demonstration of need for each of these.",
+      "tier": 4
+    }
+  ],
+  "steps": [
+    {
+      "actor": "agent",
+      "title": "Decide custom app or public app first",
+      "detail": "A custom app needs no review but can only be installed on stores inside your own organization. If your users are other merchants, you need a public app and therefore a review. There is no middle option: unlisted public apps are reviewed too.",
+      "url": "https://help.shopify.com/en/manual/apps/app-types",
+      "time": "15 min"
+    },
+    {
+      "actor": "you",
+      "title": "Create the app in the Dev Dashboard",
+      "detail": "Apps created in the Shopify admin are legacy and can no longer be created. Use the Dev Dashboard. Note that as of April 1, 2025 all new public apps must be built exclusively with the GraphQL Admin API.",
+      "url": "https://dev.shopify.com/dashboard/",
+      "time": "20 min"
+    },
+    {
+      "actor": "you",
+      "title": "Request protected customer data access",
+      "detail": "Apps > your app > Settings > Access requests > Protected customer data > Manage. Select the data, give reasons, add name, address, email or phone individually if needed, complete Data protection details, Save, then submit for review. On a development store you can complete the configuration without submitting, which unblocks development.",
+      "url": "https://shopify.dev/docs/apps/launch/protected-customer-data",
+      "time": "1 hour"
+    },
+    {
+      "actor": "you",
+      "title": "Implement expiring offline tokens now",
+      "detail": "All apps created on or after December 1, 2026 must use expiring offline access tokens, and for public apps that requirement began April 1, 2026. Public apps still using non-expiring offline tokens are delisted and blocked from new installs on January 1, 2027. Read expires_in from the response rather than hard-coding a duration.",
+      "url": "https://shopify.dev/docs/apps/build/authentication-authorization/access-tokens",
+      "time": "Half a day"
+    },
+    {
+      "actor": "you",
+      "title": "Configure and enforce an IP allowlist",
+      "detail": "Public apps must configure and enforce an IP allowlist in the Dev Dashboard. This is a hard App Store requirement, not advice, and it constrains your hosting architecture, so decide it early.",
+      "url": "https://shopify.dev/docs/apps/launch/shopify-app-store/app-store-requirements",
+      "time": "Varies"
+    },
+    {
+      "actor": "provider",
+      "title": "App review",
+      "detail": "Shopify reviews against five requirement categories covering policy, functionality, security, listing and category-specific rules. All approved public apps get an App Store listing regardless of whether you choose full or limited visibility. Turnaround is not published.",
+      "url": "https://shopify.dev/docs/apps/launch/shopify-app-store/app-store-requirements",
+      "time": "Not published"
+    }
+  ],
+  "blockers": [
+    {
+      "symptom": "You planned to ship an unlisted app to avoid review.",
+      "cause": "Shopify's help documentation states that there are two types of public apps, listed and unlisted, and both undergo the app review process.",
+      "fix": "There is no way around it for cross-organization distribution. If your early customers are all within one Shopify organization, a custom app works with no review. Otherwise plan the review into your launch date."
+    },
+    {
+      "symptom": "'This app is not approved to access the Customer object.'",
+      "cause": "Protected customer data access has not been approved for the app.",
+      "fix": "Submit the access request. On a development store you can complete steps 1 to 6 of the configuration without selecting a distribution method or submitting for review, which lets you build while the real request is pending."
+    },
+    {
+      "symptom": "ACCESS_DENIED on customer fields.",
+      "cause": "The scope itself is missing, as distinct from the protected data approval.",
+      "fix": "These are two separate gates. You need both the access scope and the protected customer data approval."
+    },
+    {
+      "symptom": "Billing through your own payment provider is rejected.",
+      "cause": "App Store requirement 1.2.1: your app must use Shopify App Pricing or the Shopify Billing API for any app charges.",
+      "fix": "Use Shopify billing for public apps. Note that the Billing API cannot be used to charge merchants for custom apps, so the two app types also differ commercially."
+    },
+    {
+      "symptom": "Your app is delisted in early 2027.",
+      "cause": "Public apps still using non-expiring offline access tokens are delisted and blocked from new installs on January 1, 2027.",
+      "fix": "Migrate to expiring offline tokens with refresh handling. The deadline does not apply to custom apps."
+    }
+  ],
+  "ship_today": {
+    "strategy": "If every target merchant is inside one Shopify organization, build a custom app and ship today with no review. Otherwise, build the public app against a development store, where protected customer data can be configured without review, and get the screencast, test credentials and IP allowlist ready so the submission is not the thing that delays you.",
+    "ceiling": "A custom app cannot be installed on stores in other organizations, and cannot use the Billing API to charge merchants."
+  },
+  "watch_out": [
+    "Shopify requires a dedicated test account exempted from 2FA, OTP or SSO challenges. Teams with enforced SSO frequently discover this at submission time.",
+    "Legacy custom apps created before January 1, 2026 are managed from the Shopify admin rather than the Dev Dashboard.",
+    "Your app must not request manual entry of a myshopify.com URL, and installation must start on Shopify surfaces.",
+    "Approved apps face annual technical review, and significant degradation of customer experience must be resolved within 14 days or the app is removed."
+  ],
+  "tokens": {
+    "access": "Expiring offline access token: 1 hour (expires_in 3600). Online access token: 24 hours, or until the user logs out of the Shopify admin, whichever comes first. Application-only token: up to 1 hour for an app with public distribution, 24 hours otherwise.",
+    "refresh": "90 days when issued (refresh_token_expires_in 7776000). Using it to refresh can shorten it.",
+    "rotation": "Every refresh returns a new access token and a new refresh token. The old refresh token stays usable until the earliest of: the app uses the newer one, the app acquires a new token, 30 days after first use of that token to refresh, or the original 90-day expiry."
+  },
+  "rate_limits": "Leaky bucket, with bucket size and restore rate varying by API and by plan. The GraphQL Admin API uses calculated query cost by plan. Arrays accept a maximum of 250 items and pagination caps at 25,000 objects. Recommended backoff is one second.",
+  "sources": [
+    { "url": "https://help.shopify.com/en/manual/apps/app-types", "title": "About apps: custom, public listed and unlisted", "kind": "official", "read": "2026-12-22" },
+    { "url": "https://shopify.dev/docs/apps/build/authentication-authorization", "title": "Authentication and authorization", "kind": "official", "read": "2026-12-22" },
+    { "url": "https://shopify.dev/docs/apps/launch/protected-customer-data", "title": "Protected customer data", "kind": "official", "read": "2026-12-22" },
+    { "url": "https://shopify.dev/docs/apps/launch/shopify-app-store/app-store-requirements", "title": "App Store requirements", "kind": "official", "read": "2026-12-22" },
+    { "url": "https://shopify.dev/docs/apps/build/authentication-authorization/access-tokens", "title": "Access tokens", "kind": "official", "read": "2026-12-22" },
+    { "url": "https://shopify.dev/docs/api/usage/limits", "title": "API usage limits", "kind": "official", "read": "2026-12-22" }
+  ],
+  "evidence": {
+    "level": "docs-verified",
+    "tested": [
+      "The claim that unlisted public apps are reviewed was read verbatim on Shopify's own help page, which contradicts a common assumption.",
+      "Protected customer data levels, field-level approval and the development-store exemption were read verbatim.",
+      "The December 1, 2026 and January 1, 2027 token deadlines were read verbatim on the access tokens page."
+    ],
+    "unverified": [
+      "Review turnaround is not published by Shopify. The multi-week figures circulating online are community reports and are not cited as fact in this guide.",
+      "Redirect URI rules are not documented on the pages we read; they are configured in the Dev Dashboard, whose create-app page we did not read.",
+      "Required fields at app creation are not documented on the pages we read.",
+      "Per-plan GraphQL rate limit numbers live on a page we did not read.",
+      "Whether a paid Partner plan or business verification is required is not stated."
+    ]
+  },
+  "generated": "curated",
+  "updated": "2026-12-22"
+}

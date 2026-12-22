@@ -1,0 +1,86 @@
+{
+  "slug": "zoom",
+  "name": "Zoom",
+  "website": "https://developers.zoom.us",
+  "category": "Communication",
+  "composio": {
+    "toolkit": "ZOOM",
+    "managed": true,
+    "note": "Zoom is in Composio's managed OAuth directory, which matters more here than for most providers because Zoom requires a full review before any external account can install your own app."
+  },
+  "tier": 3,
+  "gate": "platform-review",
+  "verdict": "Zoom is a hard gate. Private apps are limited to users within your own Zoom account, and beta apps to members of the developer's account. Public and unlisted apps both undergo a dedicated review that includes compliance, a technical design review, a scope-by-scope evaluation and security testing against the OWASP Top 10. There is no unlisted escape hatch as there is on Slack or Atlassian, and Zoom does not publish a turnaround. Adding a scope is itself described as submitting a request to the Zoom Security Review team.",
+  "headline": {
+    "to_test_connection": "45 min",
+    "to_public_launch": "Review required, no published timeline",
+    "cost": "$0",
+    "review": "Mandatory for any external install"
+  },
+  "time": {
+    "first_connection": { "value": "30 to 60 minutes", "basis": "docs", "note": "Build the app in the Marketplace, add scopes with descriptions, install locally on your own account." },
+    "public_launch": { "value": "Not published", "basis": "docs", "note": "Zoom says review time varies based on app quality and that apps with poorly described scopes may face a lengthy review process. No figure is given." }
+  },
+  "prereqs": [
+    "A Zoom account, and you must be the account owner, an account admin, or hold the 'Zoom for developers' role.",
+    "For published apps at minimum: a privacy policy, Terms of Use, self-serve documentation and a support URL.",
+    "A completed technical design section and security information in the build flow.",
+    "A written Scope Description for every scope explaining why it is necessary."
+  ],
+  "scope_ladder": [
+    { "band": "User level", "scopes": ["meeting:read:list_meetings", "user:read:user"], "unlocks": "The authorizing user's own data", "consequence": "Still reviewed, but the least contested.", "tier": 3 },
+    { "band": "Admin level", "scopes": ["*:admin"], "unlocks": "Account-wide data", "consequence": "The user adding the app must be an account admin or owner.", "tier": 3 },
+    { "band": "Master level", "scopes": ["*:master"], "unlocks": "Across sub-accounts", "consequence": "Can only be granted to an account-level app by account owners.", "tier": 4 }
+  ],
+  "steps": [
+    { "actor": "you", "title": "Build the app", "detail": "Zoom Marketplace > Developer > Created apps > Build an app > General app. Set the app name and choose Admin-managed or User-managed, a choice that affects which features and scopes are available to your app. Development and production credentials are separate.", "url": "https://marketplace.zoom.us/", "time": "20 min" },
+    { "actor": "you", "title": "Configure OAuth settings", "detail": "An OAuth redirect URL is required, and OAuth allow lists are also required. The allow list accepts either the complete callback URL or the base URL. Strict Mode restricts redirects to those that exactly match the valid OAuth redirect URLs.", "url": "https://developers.zoom.us/docs/integrations/create/", "time": "15 min" },
+    { "actor": "you", "title": "Write a real justification for every scope", "detail": "Zoom's docs state that adding a scope is submitting a request to the Zoom Security Review team and that they may reject the scope request. Developers may be asked to remove unused or inappropriate scopes. Poorly described scopes are explicitly called out as a cause of lengthy review.", "url": "https://developers.zoom.us/docs/integrations/oauth-scopes-overview/", "time": "1 to 2 hours" },
+    { "actor": "you", "title": "Use a private or beta app while you build", "detail": "Private and beta apps do not require review. Private apps are for distribution to users within your Zoom account; beta app access is limited to members of the developer's Zoom account, shareable with restrictions by requesting an authorization URL.", "url": "https://developers.zoom.us/docs/distribute/", "time": "Same day" },
+    { "actor": "provider", "title": "Two-stage review", "detail": "First submission completeness, branding, and functionality, usability and compliance covering install, uninstall, sign-up and data flow. Compliance review is done before security testing. Then the security review: technical design review, OAuth scope evaluation, and security testing against the OWASP Top 10. A report explains any rejection and resubmission is allowed.", "url": "https://developers.zoom.us/docs/distribute/app-review-process/", "time": "Not published" }
+  ],
+  "blockers": [
+    { "symptom": "An external customer cannot install your app.", "cause": "The app is private or beta. External users can only discover and install from the Marketplace after the app passes review.", "fix": "There is no unlisted workaround. If your customer is willing, the beta route allows sharing by requesting an authorization URL, but Zoom documents restrictions on that and we did not read the page describing them." },
+    { "symptom": "Your app is accepted and then users are re-prompted to authorize.", "cause": "If you have updated scopes or webhook settings, Zoom prompts the user to authorize again.", "fix": "Batch scope changes. After publication a scope change means both a re-consent wave and a resubmission." },
+    { "symptom": "Scopes are rejected during review.", "cause": "The OAuth scope evaluation stage. Zoom's stated principle is minimal access.", "fix": "Request only what your demonstrated functionality uses, and write the Scope Description to name the specific feature each scope powers." },
+    { "symptom": "You mixed classic and granular scopes.", "cause": "Newly created apps use granular scopes, legacy apps stay on classic scopes, and the two cannot coexist in one app.", "fix": "Use granular scopes for anything new and do not copy scope strings from older tutorials." }
+  ],
+  "ship_today": {
+    "strategy": "Build as a private app and prove the integration inside your own Zoom account. Write the scope justifications and technical design section as you build rather than at submission time, since Zoom names poor scope descriptions as a cause of slow review.",
+    "ceiling": "Users within your own Zoom account only. There is no partial external access."
+  },
+  "watch_out": [
+    "Optional scopes are available with granular scopes and users can decline them, which is a useful way to keep required scopes minimal for review.",
+    "Zoom's rate limit documentation page returned HTTP 404 when we tried to read it, so this guide states no rate limits.",
+    "Concurrent logins need a 'Multi Auth' mode that is available on request from Zoom Support, which is easy to miss and architecturally significant."
+  ],
+  "tokens": {
+    "access": "One hour.",
+    "refresh": "90 days. Zoom's guidance is to always use the latest refresh token for the next refresh request.",
+    "rotation": "A new refresh token is returned on each refresh. The docs do not state that the old one is invalidated, so store the newest and do not rely on the old one."
+  },
+  "rate_limits": "Not verified. The Zoom rate limits documentation page returned HTTP 404.",
+  "sources": [
+    { "url": "https://developers.zoom.us/docs/integrations/create/", "title": "Create an app", "kind": "official", "read": "2026-12-22" },
+    { "url": "https://developers.zoom.us/docs/integrations/oauth/", "title": "OAuth", "kind": "official", "read": "2026-12-22" },
+    { "url": "https://developers.zoom.us/docs/distribute/", "title": "Distribute", "kind": "official", "read": "2026-12-22" },
+    { "url": "https://developers.zoom.us/docs/distribute/app-review-process/", "title": "App review process", "kind": "official", "read": "2026-12-22" },
+    { "url": "https://developers.zoom.us/docs/integrations/oauth-scopes-overview/", "title": "OAuth scopes overview", "kind": "official", "read": "2026-12-22" }
+  ],
+  "evidence": {
+    "level": "docs-verified",
+    "tested": [
+      "That public and unlisted apps both undergo review, and that private and beta apps do not, was read verbatim on the app review process page.",
+      "The two review stages and the OWASP Top 10 security testing were read verbatim."
+    ],
+    "unverified": [
+      "Review turnaround is not published.",
+      "Rate limits could not be read: the page returned 404.",
+      "Whether localhost redirect URLs are allowed is not stated, and no explicit https-only rule was found.",
+      "The restrictions on sharing beta apps are on a page we did not read.",
+      "Whether a paid Zoom plan is required is not stated."
+    ]
+  },
+  "generated": "curated",
+  "updated": "2026-12-22"
+}
