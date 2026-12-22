@@ -13,7 +13,8 @@ const dist = join(root, "dist");
 
 const PAGE_FILES = ["index.html", "app.css", "app.js", "agent.js"];
 
-const REQUIRED = ["slug", "name", "tier", "gate", "verdict", "headline", "time", "sources", "evidence"];
+const REQUIRED = ["slug", "name", "tier", "gate", "verdict", "headline", "time", "sources", "evidence", "runway"];
+const RUNWAY_CLASSES = ["open", "capped", "per-customer", "review-timed", "review-untimed"];
 
 async function main() {
   await rm(dist, { recursive: true, force: true });
@@ -42,6 +43,9 @@ async function main() {
       if (g[k] === undefined) problems.push(`${n}: missing "${k}"`);
     }
     if (![1, 2, 3, 4].includes(g.tier)) problems.push(`${n}: tier must be 1 to 4, got ${g.tier}`);
+    if (!RUNWAY_CLASSES.includes(g.runway?.class)) {
+      problems.push(`${n}: runway.class must be one of ${RUNWAY_CLASSES.join(", ")}, got ${g.runway?.class}`);
+    }
     if (g.slug !== n.replace(/\.json$/, "")) problems.push(`${n}: slug "${g.slug}" does not match the filename`);
     if (!Array.isArray(g.sources) || g.sources.length === 0) problems.push(`${n}: no sources`);
     for (const s of g.sources || []) {
@@ -63,6 +67,8 @@ async function main() {
   const byTier = guides.reduce((acc, g) => ((acc[g.tier] = (acc[g.tier] || 0) + 1), acc), {});
   console.log(`Built ${guides.length} guides into dist/`);
   console.log(`  by tier: ${Object.entries(byTier).map(([t, n]) => `T${t}=${n}`).join("  ")}`);
+  const byRun = guides.reduce((acc, g) => ((acc[g.runway.class] = (acc[g.runway.class] || 0) + 1), acc), {});
+  console.log(`  by runway: ${RUNWAY_CLASSES.filter((c) => byRun[c]).map((c) => `${c}=${byRun[c]}`).join("  ")}`);
   console.log(`  managed: ${guides.filter((g) => g.composio?.managed).length}  bring-your-own: ${guides.filter((g) => !g.composio?.managed).length}`);
 }
 

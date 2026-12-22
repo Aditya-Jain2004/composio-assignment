@@ -41,28 +41,46 @@
   "scope_ladder": [
     {
       "band": "Non-customer data",
-      "scopes": ["read_products", "write_products", "read_inventory"],
+      "scopes": [
+        "read_products",
+        "write_products",
+        "read_inventory"
+      ],
       "unlocks": "Catalogue and inventory",
       "consequence": "Still requires app review for a public app, but no protected customer data request.",
       "tier": 3
     },
     {
       "band": "Protected customer data level 1",
-      "scopes": ["read_customers (excluding PII fields)", "read_orders"],
+      "scopes": [
+        "read_customers (excluding PII fields)",
+        "read_orders"
+      ],
       "unlocks": "Customer data excluding name, address, phone and email",
       "consequence": "Public apps need a review to access level 1. Requires implementing level 1 requirements including encryption at rest and in transit, and data protection agreements with merchants.",
       "tier": 3
     },
     {
       "band": "Protected customer data level 2",
-      "scopes": ["Name", "Address", "Email", "Phone fields"],
+      "scopes": [
+        "Name",
+        "Address",
+        "Email",
+        "Phone fields"
+      ],
       "unlocks": "Customer PII",
       "consequence": "Each field is requested individually. Adds participation in data protection reviews and encryption of data backups. For custom apps, the merchant's store must be on the Grow plan or higher.",
       "tier": 4
     },
     {
       "band": "Individually granted scopes",
-      "scopes": ["read_all_orders", "write_payment_mandate", "write_checkout_extensions_apis", "read_advanced_dom_pixel_events", "read_checkout_extensions_chat"],
+      "scopes": [
+        "read_all_orders",
+        "write_payment_mandate",
+        "write_checkout_extensions_apis",
+        "read_advanced_dom_pixel_events",
+        "read_checkout_extensions_chat"
+      ],
       "unlocks": "Orders beyond 60 days, payments, checkout extensions",
       "consequence": "Shopify grants some access scopes to individual apps rather than to every app that declares them, and requires a demonstration of need for each of these.",
       "tier": 4
@@ -156,12 +174,42 @@
   },
   "rate_limits": "Leaky bucket, with bucket size and restore rate varying by API and by plan. The GraphQL Admin API uses calculated query cost by plan. Arrays accept a maximum of 250 items and pagination caps at 25,000 objects. Recommended backoff is one second.",
   "sources": [
-    { "url": "https://help.shopify.com/en/manual/apps/app-types", "title": "About apps: custom, public listed and unlisted", "kind": "official", "read": "2026-12-22" },
-    { "url": "https://shopify.dev/docs/apps/build/authentication-authorization", "title": "Authentication and authorization", "kind": "official", "read": "2026-12-22" },
-    { "url": "https://shopify.dev/docs/apps/launch/protected-customer-data", "title": "Protected customer data", "kind": "official", "read": "2026-12-22" },
-    { "url": "https://shopify.dev/docs/apps/launch/shopify-app-store/app-store-requirements", "title": "App Store requirements", "kind": "official", "read": "2026-12-22" },
-    { "url": "https://shopify.dev/docs/apps/build/authentication-authorization/access-tokens", "title": "Access tokens", "kind": "official", "read": "2026-12-22" },
-    { "url": "https://shopify.dev/docs/api/usage/limits", "title": "API usage limits", "kind": "official", "read": "2026-12-22" }
+    {
+      "url": "https://help.shopify.com/en/manual/apps/app-types",
+      "title": "About apps: custom, public listed and unlisted",
+      "kind": "official",
+      "read": "2026-12-22"
+    },
+    {
+      "url": "https://shopify.dev/docs/apps/build/authentication-authorization",
+      "title": "Authentication and authorization",
+      "kind": "official",
+      "read": "2026-12-22"
+    },
+    {
+      "url": "https://shopify.dev/docs/apps/launch/protected-customer-data",
+      "title": "Protected customer data",
+      "kind": "official",
+      "read": "2026-12-22"
+    },
+    {
+      "url": "https://shopify.dev/docs/apps/launch/shopify-app-store/app-store-requirements",
+      "title": "App Store requirements",
+      "kind": "official",
+      "read": "2026-12-22"
+    },
+    {
+      "url": "https://shopify.dev/docs/apps/build/authentication-authorization/access-tokens",
+      "title": "Access tokens",
+      "kind": "official",
+      "read": "2026-12-22"
+    },
+    {
+      "url": "https://shopify.dev/docs/api/usage/limits",
+      "title": "API usage limits",
+      "kind": "official",
+      "read": "2026-12-22"
+    }
   ],
   "evidence": {
     "level": "docs-verified",
@@ -179,5 +227,10 @@
     ]
   },
   "generated": "curated",
-  "updated": "2026-12-22"
+  "updated": "2026-12-22",
+  "runway": {
+    "class": "review-untimed",
+    "detail": "All public apps are reviewed, listed or unlisted. Only a custom app skips review, and it cannot be installed outside your own Shopify organization. Shopify publishes no turnaround.",
+    "trigger": null
+  }
 }

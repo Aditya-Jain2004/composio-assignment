@@ -37,28 +37,39 @@
   "scope_ladder": [
     {
       "band": "Read only",
-      "scopes": ["Read content", "No user information"],
+      "scopes": [
+        "Read content",
+        "No user information"
+      ],
       "unlocks": "Read pages and databases the user shared",
       "consequence": "Easiest for a workspace admin to approve. Notion's own advice: the fewer capabilities you request, the more likely a workspace admin will be able to install your connection.",
       "tier": 1
     },
     {
       "band": "Read and write content",
-      "scopes": ["Read content", "Update content", "Insert content"],
+      "scopes": [
+        "Read content",
+        "Update content",
+        "Insert content"
+      ],
       "unlocks": "Create and edit pages",
       "consequence": "No review. The standard set for an agent that writes back.",
       "tier": 1
     },
     {
       "band": "User information with emails",
-      "scopes": ["User information with email addresses"],
+      "scopes": [
+        "User information with email addresses"
+      ],
       "unlocks": "List all users, retrieve a user, including email",
       "consequence": "No review, but it is the capability admins question most. Request 'without email addresses' unless you genuinely need to match identities.",
       "tier": 2
     },
     {
       "band": "Agent editing",
-      "scopes": ["Edit selected agents"],
+      "scopes": [
+        "Edit selected agents"
+      ],
       "unlocks": "Modify Notion agents",
       "consequence": "A public connection can request it only if it is installed in a single workspace, which effectively rules it out for a distributed integration.",
       "tier": 3
@@ -140,11 +151,36 @@
   },
   "rate_limits": "600 requests per minute per connection on Business and Enterprise, 180 on all other plans. A separate limit is shared across all of a workspace's connections. 429 with error code rate_limited and a Retry-After header; 529 service_overload is also retryable.",
   "sources": [
-    { "url": "https://developers.notion.com/docs/authorization", "title": "Authorization", "kind": "official", "read": "2026-12-22" },
-    { "url": "https://developers.notion.com/reference/capabilities", "title": "Capabilities", "kind": "official", "read": "2026-12-22" },
-    { "url": "https://developers.notion.com/guides/connections-and-tokens/public-integrations/overview", "title": "Public integrations overview", "kind": "official", "read": "2026-12-22" },
-    { "url": "https://developers.notion.com/guides/connections-and-tokens/public-integrations/marketplace-listing", "title": "Marketplace listing", "kind": "official", "read": "2026-12-22" },
-    { "url": "https://developers.notion.com/reference/request-limits", "title": "Request limits", "kind": "official", "read": "2026-12-22" }
+    {
+      "url": "https://developers.notion.com/docs/authorization",
+      "title": "Authorization",
+      "kind": "official",
+      "read": "2026-12-22"
+    },
+    {
+      "url": "https://developers.notion.com/reference/capabilities",
+      "title": "Capabilities",
+      "kind": "official",
+      "read": "2026-12-22"
+    },
+    {
+      "url": "https://developers.notion.com/guides/connections-and-tokens/public-integrations/overview",
+      "title": "Public integrations overview",
+      "kind": "official",
+      "read": "2026-12-22"
+    },
+    {
+      "url": "https://developers.notion.com/guides/connections-and-tokens/public-integrations/marketplace-listing",
+      "title": "Marketplace listing",
+      "kind": "official",
+      "read": "2026-12-22"
+    },
+    {
+      "url": "https://developers.notion.com/reference/request-limits",
+      "title": "Request limits",
+      "kind": "official",
+      "read": "2026-12-22"
+    }
   ],
   "evidence": {
     "level": "docs-verified",
@@ -160,5 +196,10 @@
     ]
   },
   "generated": "curated",
-  "updated": "2026-12-22"
+  "updated": "2026-12-22",
+  "runway": {
+    "class": "open",
+    "detail": "Notion states authorization can start as soon as credentials and a redirect URI exist. Marketplace review is optional.",
+    "trigger": null
+  }
 }

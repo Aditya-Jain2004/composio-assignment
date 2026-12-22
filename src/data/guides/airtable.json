@@ -18,8 +18,16 @@
     "review": "None"
   },
   "time": {
-    "first_connection": { "value": "15 to 30 minutes", "basis": "docs", "note": "Register the integration with a name and redirect URL, pick at least one scope, generate a client secret." },
-    "public_launch": { "value": "Same day", "basis": "docs", "note": "No review step is documented. The only gate is having the three legal and support fields filled in." }
+    "first_connection": {
+      "value": "15 to 30 minutes",
+      "basis": "docs",
+      "note": "Register the integration with a name and redirect URL, pick at least one scope, generate a client secret."
+    },
+    "public_launch": {
+      "value": "Same day",
+      "basis": "docs",
+      "note": "No review step is documented. The only gate is having the three legal and support fields filled in."
+    }
   },
   "prereqs": [
     "An Airtable account.",
@@ -27,24 +35,114 @@
     "At least one scope. Airtable requires you to request at least one."
   ],
   "scope_ladder": [
-    { "band": "Basic data", "scopes": ["data.records:read", "data.records:write", "schema.bases:read"], "unlocks": "Records and schema in bases the user granted", "consequence": "Available to all users. No review.", "tier": 1 },
-    { "band": "Workspace and webhooks", "scopes": ["workspacesAndBases:read", "webhook:manage", "user.email:read"], "unlocks": "Base listing, webhooks, the user's email", "consequence": "Available to all users.", "tier": 1 },
-    { "band": "Enterprise only", "scopes": ["workspacesAndBases:write", "enterprise.groups:read", "enterprise.user:write"], "unlocks": "Workspace management and enterprise directory", "consequence": "Only works on Enterprise accounts. A user cannot grant your integration permissions they themselves do not have.", "tier": 2 },
-    { "band": "Enterprise admin only", "scopes": ["enterprise.scim.usersAndGroups:manage", "enterprise.auditLogs:read", "enterprise.account:write"], "unlocks": "SCIM, audit logs, account administration", "consequence": "Enterprise admin accounts only.", "tier": 3 }
+    {
+      "band": "Basic data",
+      "scopes": [
+        "data.records:read",
+        "data.records:write",
+        "schema.bases:read"
+      ],
+      "unlocks": "Records and schema in bases the user granted",
+      "consequence": "Available to all users. No review.",
+      "tier": 1
+    },
+    {
+      "band": "Workspace and webhooks",
+      "scopes": [
+        "workspacesAndBases:read",
+        "webhook:manage",
+        "user.email:read"
+      ],
+      "unlocks": "Base listing, webhooks, the user's email",
+      "consequence": "Available to all users.",
+      "tier": 1
+    },
+    {
+      "band": "Enterprise only",
+      "scopes": [
+        "workspacesAndBases:write",
+        "enterprise.groups:read",
+        "enterprise.user:write"
+      ],
+      "unlocks": "Workspace management and enterprise directory",
+      "consequence": "Only works on Enterprise accounts. A user cannot grant your integration permissions they themselves do not have.",
+      "tier": 2
+    },
+    {
+      "band": "Enterprise admin only",
+      "scopes": [
+        "enterprise.scim.usersAndGroups:manage",
+        "enterprise.auditLogs:read",
+        "enterprise.account:write"
+      ],
+      "unlocks": "SCIM, audit logs, account administration",
+      "consequence": "Enterprise admin accounts only.",
+      "tier": 3
+    }
   ],
   "steps": [
-    { "actor": "you", "title": "Register the integration", "detail": "Give it a unique name, register a valid redirect URL, and click Register integration. Name and redirect can be changed later. Generate a client secret if you will request tokens server-side; the secret is not recoverable, so save it immediately.", "url": "https://airtable.com/create/oauth", "time": "10 min" },
-    { "actor": "you", "title": "Fill in the three fields that actually gate you", "detail": "Set the Terms of Service URL, Privacy Policy URL and support email before you share the integration. These are the only thing standing between development and other users, and a missing one surfaces as access_denied.", "url": "https://airtable.com/developers/web/api/oauth-reference", "time": "Depends on whether you have a privacy policy"  },
-    { "actor": "you", "title": "Set the redirect URI precisely", "detail": "It must exactly match a redirect URI associated with your integration, must use HTTPS except for localhost which may use HTTP, and may not contain userinfo, a fragment, a wildcard or a relative path. Raw IPs are rejected unless they are loopback.", "url": "https://airtable.com/developers/web/api/oauth-reference", "time": "10 min" },
-    { "actor": "you", "title": "Build refresh on a schedule, not on failure", "detail": "Access tokens expire after 60 minutes and refresh tokens are valid for 60 days. Exchanging a refresh token invalidates both the previous access and refresh tokens. There is no limit to how long you can keep refreshing as long as you do it within each 60 day window.", "url": "https://airtable.com/developers/web/api/oauth-reference", "time": "1 hour" },
-    { "actor": "provider", "title": "Nothing", "detail": "No review or approval step appears anywhere in Airtable's OAuth documentation.", "url": "https://airtable.com/developers/web/guides/oauth-integrations", "time": "0" }
+    {
+      "actor": "you",
+      "title": "Register the integration",
+      "detail": "Give it a unique name, register a valid redirect URL, and click Register integration. Name and redirect can be changed later. Generate a client secret if you will request tokens server-side; the secret is not recoverable, so save it immediately.",
+      "url": "https://airtable.com/create/oauth",
+      "time": "10 min"
+    },
+    {
+      "actor": "you",
+      "title": "Fill in the three fields that actually gate you",
+      "detail": "Set the Terms of Service URL, Privacy Policy URL and support email before you share the integration. These are the only thing standing between development and other users, and a missing one surfaces as access_denied.",
+      "url": "https://airtable.com/developers/web/api/oauth-reference",
+      "time": "Depends on whether you have a privacy policy"
+    },
+    {
+      "actor": "you",
+      "title": "Set the redirect URI precisely",
+      "detail": "It must exactly match a redirect URI associated with your integration, must use HTTPS except for localhost which may use HTTP, and may not contain userinfo, a fragment, a wildcard or a relative path. Raw IPs are rejected unless they are loopback.",
+      "url": "https://airtable.com/developers/web/api/oauth-reference",
+      "time": "10 min"
+    },
+    {
+      "actor": "you",
+      "title": "Build refresh on a schedule, not on failure",
+      "detail": "Access tokens expire after 60 minutes and refresh tokens are valid for 60 days. Exchanging a refresh token invalidates both the previous access and refresh tokens. There is no limit to how long you can keep refreshing as long as you do it within each 60 day window.",
+      "url": "https://airtable.com/developers/web/api/oauth-reference",
+      "time": "1 hour"
+    },
+    {
+      "actor": "provider",
+      "title": "Nothing",
+      "detail": "No review or approval step appears anywhere in Airtable's OAuth documentation.",
+      "url": "https://airtable.com/developers/web/guides/oauth-integrations",
+      "time": "0"
+    }
   ],
   "blockers": [
-    { "symptom": "access_denied with no clear reason.", "cause": "Airtable lists a missing Terms of Service URL, Privacy Policy URL or support email as a cause of access_denied, alongside the user simply declining.", "fix": "Check those three fields first. It is the single most common cause and the error message does not say so." },
-    { "symptom": "Your redirect fails silently with no error.", "cause": "If the redirect_uri provided does not match one registered, Airtable does not return an error response at all.", "fix": "Verify the exact string before debugging anything else, because there will be no error to read." },
-    { "symptom": "The integration stops working after a quiet period.", "cause": "If the refresh token is not used within 60 days, the authorization is effectively revoked.", "fix": "Refresh proactively rather than lazily. Users will have to reauthorize otherwise." },
-    { "symptom": "409 on refresh.", "cause": "You recently refreshed a token.", "fix": "Keep refresh requests below 10 per second per token. Airtable warns that frequent invalid refresh requests may result in token revocation." },
-    { "symptom": "An enterprise customer's admin has blocked your integration.", "cause": "Enterprise admins can allow specific integrations by Client ID.", "fix": "Give enterprise customers your Client ID so they can allowlist it." }
+    {
+      "symptom": "access_denied with no clear reason.",
+      "cause": "Airtable lists a missing Terms of Service URL, Privacy Policy URL or support email as a cause of access_denied, alongside the user simply declining.",
+      "fix": "Check those three fields first. It is the single most common cause and the error message does not say so."
+    },
+    {
+      "symptom": "Your redirect fails silently with no error.",
+      "cause": "If the redirect_uri provided does not match one registered, Airtable does not return an error response at all.",
+      "fix": "Verify the exact string before debugging anything else, because there will be no error to read."
+    },
+    {
+      "symptom": "The integration stops working after a quiet period.",
+      "cause": "If the refresh token is not used within 60 days, the authorization is effectively revoked.",
+      "fix": "Refresh proactively rather than lazily. Users will have to reauthorize otherwise."
+    },
+    {
+      "symptom": "409 on refresh.",
+      "cause": "You recently refreshed a token.",
+      "fix": "Keep refresh requests below 10 per second per token. Airtable warns that frequent invalid refresh requests may result in token revocation."
+    },
+    {
+      "symptom": "An enterprise customer's admin has blocked your integration.",
+      "cause": "Enterprise admins can allow specific integrations by Client ID.",
+      "fix": "Give enterprise customers your Client ID so they can allowlist it."
+    }
   ],
   "ship_today": {
     "strategy": "Register, set the three legal fields, ship. Nothing is reviewed. If you do not yet have a privacy policy, that is the only thing standing between you and external users.",
@@ -62,10 +160,30 @@
   },
   "rate_limits": "5 requests per second per base. 50 requests per second for all traffic using personal access tokens from a given user or service account; OAuth tokens are not named in that line. On 429, wait 30 seconds.",
   "sources": [
-    { "url": "https://airtable.com/developers/web/guides/oauth-integrations", "title": "OAuth integrations guide", "kind": "official", "read": "2026-12-22" },
-    { "url": "https://airtable.com/developers/web/api/oauth-reference", "title": "OAuth reference", "kind": "official", "read": "2026-12-22" },
-    { "url": "https://airtable.com/developers/web/api/scopes", "title": "Scopes", "kind": "official", "read": "2026-12-22" },
-    { "url": "https://airtable.com/developers/web/api/rate-limits", "title": "Rate limits", "kind": "official", "read": "2026-12-22" }
+    {
+      "url": "https://airtable.com/developers/web/guides/oauth-integrations",
+      "title": "OAuth integrations guide",
+      "kind": "official",
+      "read": "2026-12-22"
+    },
+    {
+      "url": "https://airtable.com/developers/web/api/oauth-reference",
+      "title": "OAuth reference",
+      "kind": "official",
+      "read": "2026-12-22"
+    },
+    {
+      "url": "https://airtable.com/developers/web/api/scopes",
+      "title": "Scopes",
+      "kind": "official",
+      "read": "2026-12-22"
+    },
+    {
+      "url": "https://airtable.com/developers/web/api/rate-limits",
+      "title": "Rate limits",
+      "kind": "official",
+      "read": "2026-12-22"
+    }
   ],
   "evidence": {
     "level": "docs-verified",
@@ -80,5 +198,10 @@
     ]
   },
   "generated": "curated",
-  "updated": "2026-12-22"
+  "updated": "2026-12-22",
+  "runway": {
+    "class": "open",
+    "detail": "Nothing gates external users once your Terms of Service URL, Privacy Policy URL and support email are set.",
+    "trigger": null
+  }
 }

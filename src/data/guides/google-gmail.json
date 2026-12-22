@@ -39,28 +39,43 @@
   "scope_ladder": [
     {
       "band": "Non-sensitive",
-      "scopes": ["openid", "userinfo.email", "userinfo.profile"],
+      "scopes": [
+        "openid",
+        "userinfo.email",
+        "userinfo.profile"
+      ],
       "unlocks": "Sign-in and basic identity",
       "consequence": "Google's FAQ: if an app uses only non-sensitive scopes, verification is not mandatory. Apps requesting only these three are also exempt from the 7-day test-user token expiry.",
       "tier": 1
     },
     {
       "band": "Per-file Drive",
-      "scopes": ["drive.file"],
+      "scopes": [
+        "drive.file"
+      ],
       "unlocks": "See, edit, create and delete only the specific Drive files the user opens with your app",
       "consequence": "Widely used specifically to avoid verification, because the user picks each file. Google's docs do not state its category on the pages we read, so confirm it on the Data Access screen in the Console, which shows the category when you add a scope.",
       "tier": 1
     },
     {
       "band": "Sensitive",
-      "scopes": ["calendar.events", "calendar.events.readonly", "contacts"],
+      "scopes": [
+        "calendar.events",
+        "calendar.events.readonly",
+        "contacts"
+      ],
       "unlocks": "Read and write calendar events, contacts",
       "consequence": "Verification required. Google names reading events stored in Google Calendar as an example of a sensitive scope. Adds a per-scope justification explaining why a narrower scope is not sufficient, plus the demo video. Stated at up to 10 days.",
       "tier": 3
     },
     {
       "band": "Restricted",
-      "scopes": ["gmail.readonly", "gmail.modify", "drive", "drive.readonly"],
+      "scopes": [
+        "gmail.readonly",
+        "gmail.modify",
+        "drive",
+        "drive.readonly"
+      ],
       "unlocks": "Full mailbox or full Drive access",
       "consequence": "Verification plus a CASA security assessment by an independent Google-approved assessor, at assurance level AL1 or AL2, revalidated at least every 12 months after the Letter of Assessment approval date. This is the expensive path.",
       "tier": 4
@@ -162,13 +177,48 @@
   },
   "rate_limits": "Per-API quotas set in Google Cloud Console rather than a single OAuth limit. Gmail, Drive and Calendar each have their own per-user and per-project quotas.",
   "sources": [
-    { "url": "https://developers.google.com/identity/protocols/oauth2/production-readiness/restricted-scope-verification", "title": "Restricted scope verification", "kind": "official", "read": "2026-12-22" },
-    { "url": "https://developers.google.com/identity/protocols/oauth2/production-readiness/sensitive-scope-verification", "title": "Sensitive scope verification", "kind": "official", "read": "2026-12-22" },
-    { "url": "https://support.google.com/cloud/answer/13465431", "title": "Security Assessment (CASA)", "kind": "official", "read": "2026-12-22" },
-    { "url": "https://support.google.com/cloud/answer/15549945", "title": "User type, publishing status and user cap", "kind": "official", "read": "2026-12-22" },
-    { "url": "https://support.google.com/cloud/answer/9110914", "title": "OAuth API verification FAQ", "kind": "official", "read": "2026-12-22" },
-    { "url": "https://support.google.com/cloud/answer/15549049", "title": "Manage OAuth App Branding", "kind": "official", "read": "2026-12-22" },
-    { "url": "https://developers.google.com/identity/protocols/oauth2/web-server", "title": "Using OAuth 2.0 for web server applications", "kind": "official", "read": "2026-12-22" }
+    {
+      "url": "https://developers.google.com/identity/protocols/oauth2/production-readiness/restricted-scope-verification",
+      "title": "Restricted scope verification",
+      "kind": "official",
+      "read": "2026-12-22"
+    },
+    {
+      "url": "https://developers.google.com/identity/protocols/oauth2/production-readiness/sensitive-scope-verification",
+      "title": "Sensitive scope verification",
+      "kind": "official",
+      "read": "2026-12-22"
+    },
+    {
+      "url": "https://support.google.com/cloud/answer/13465431",
+      "title": "Security Assessment (CASA)",
+      "kind": "official",
+      "read": "2026-12-22"
+    },
+    {
+      "url": "https://support.google.com/cloud/answer/15549945",
+      "title": "User type, publishing status and user cap",
+      "kind": "official",
+      "read": "2026-12-22"
+    },
+    {
+      "url": "https://support.google.com/cloud/answer/9110914",
+      "title": "OAuth API verification FAQ",
+      "kind": "official",
+      "read": "2026-12-22"
+    },
+    {
+      "url": "https://support.google.com/cloud/answer/15549049",
+      "title": "Manage OAuth App Branding",
+      "kind": "official",
+      "read": "2026-12-22"
+    },
+    {
+      "url": "https://developers.google.com/identity/protocols/oauth2/web-server",
+      "title": "Using OAuth 2.0 for web server applications",
+      "kind": "official",
+      "read": "2026-12-22"
+    }
   ],
   "evidence": {
     "level": "docs-verified",
@@ -183,5 +233,10 @@
     ]
   },
   "generated": "curated",
-  "updated": "2026-12-22"
+  "updated": "2026-12-22",
+  "runway": {
+    "class": "capped",
+    "detail": "Unverified apps carry a cap of 100 users for the lifetime of the project that cannot be reset. Restricted scopes such as Gmail read access escalate this to a CASA security assessment, repeated annually.",
+    "trigger": "100 users, lifetime"
+  }
 }

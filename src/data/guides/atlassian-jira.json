@@ -18,8 +18,16 @@
     "review": "Only for approval badge"
   },
   "time": {
-    "first_connection": { "value": "20 to 40 minutes", "basis": "docs", "note": "Create the integration, add APIs under Permissions, configure the callback URL under Authorization." },
-    "public_launch": { "value": "Same day", "basis": "docs", "note": "Enabling sharing produces a distributable authorization URL immediately. Review turnaround for approval is not published." }
+    "first_connection": {
+      "value": "20 to 40 minutes",
+      "basis": "docs",
+      "note": "Create the integration, add APIs under Permissions, configure the callback URL under Authorization."
+    },
+    "public_launch": {
+      "value": "Same day",
+      "basis": "docs",
+      "note": "Enabling sharing produces a distributable authorization URL immediately. Review turnaround for approval is not published."
+    }
   },
   "prereqs": [
     "An Atlassian account with access to the developer console.",
@@ -27,23 +35,100 @@
     "You do not need an informative Marketplace listing to submit your integration for approval, which is worth knowing because the listing flow looks mandatory."
   ],
   "scope_ladder": [
-    { "band": "Classic scopes", "scopes": ["read:jira-work", "write:jira-work", "read:jira-user"], "unlocks": "Standard Jira read and write", "consequence": "Atlassian's recommendation is to use classic scopes and to use granular scopes only when you cannot use classic ones.", "tier": 1 },
-    { "band": "Granular scopes", "scopes": ["read:issue:jira", "write:comment:jira"], "unlocks": "Fine-grained access", "consequence": "No review difference, but Atlassian recommends using fewer than 50 scopes in an application, and granular scopes make that limit easy to hit.", "tier": 1 },
-    { "band": "offline_access", "scopes": ["offline_access"], "unlocks": "A refresh token", "consequence": "Required to get a refresh token at all. Easy to forget and then discover your integration dies in an hour.", "tier": 1 }
+    {
+      "band": "Classic scopes",
+      "scopes": [
+        "read:jira-work",
+        "write:jira-work",
+        "read:jira-user"
+      ],
+      "unlocks": "Standard Jira read and write",
+      "consequence": "Atlassian's recommendation is to use classic scopes and to use granular scopes only when you cannot use classic ones.",
+      "tier": 1
+    },
+    {
+      "band": "Granular scopes",
+      "scopes": [
+        "read:issue:jira",
+        "write:comment:jira"
+      ],
+      "unlocks": "Fine-grained access",
+      "consequence": "No review difference, but Atlassian recommends using fewer than 50 scopes in an application, and granular scopes make that limit easy to hit.",
+      "tier": 1
+    },
+    {
+      "band": "offline_access",
+      "scopes": [
+        "offline_access"
+      ],
+      "unlocks": "A refresh token",
+      "consequence": "Required to get a refresh token at all. Easy to forget and then discover your integration dies in an hour.",
+      "tier": 1
+    }
   ],
   "steps": [
-    { "actor": "you", "title": "Create the OAuth 2.0 integration", "detail": "developer.atlassian.com > profile > Developer console > Create > OAuth 2.0 integration. Enter an app name and choose a grant type: account-level or resource-level.", "url": "https://developer.atlassian.com/console", "time": "10 min" },
-    { "actor": "you", "title": "Add APIs and the callback URL", "detail": "Permissions > Add the APIs you need. Authorization > OAuth 2.0 (3LO) > Configure, and enter the Callback URL. The redirect_uri must match it. Client ID and secret are under Settings.", "url": "https://developer.atlassian.com/cloud/jira/platform/oauth-2-3lo-apps/", "time": "15 min" },
-    { "actor": "you", "title": "Build the authorization URL correctly", "detail": "Atlassian requires audience=api.atlassian.com and prompt=consent alongside the usual client_id, scope, redirect_uri, state and response_type=code. Missing audience is a common first-attempt failure. Token endpoint is https://auth.atlassian.com/oauth/token.", "url": "https://developer.atlassian.com/cloud/jira/platform/oauth-2-3lo-apps/", "time": "30 min" },
-    { "actor": "you", "title": "Enable sharing", "detail": "Distribution > Enable sharing, then copy the authorization URL and send it to users. Atlassian notes that enabling sharing does not make your app available on the Atlassian Marketplace.", "url": "https://developer.atlassian.com/cloud/jira/platform/oauth-2-3lo-apps/", "time": "5 min" },
-    { "actor": "provider", "title": "Optional approval", "detail": "Submit through the listing flow, choosing 'My app isn't directly installable', to have Atlassian review and approve the integration so users stop seeing the unreviewed warning. Turnaround is not published.", "url": "https://developer.atlassian.com/platform/marketplace/knowledge-base/listing-a-third-party-integration-on-the-atlassian-marketplace/", "time": "Not published" }
+    {
+      "actor": "you",
+      "title": "Create the OAuth 2.0 integration",
+      "detail": "developer.atlassian.com > profile > Developer console > Create > OAuth 2.0 integration. Enter an app name and choose a grant type: account-level or resource-level.",
+      "url": "https://developer.atlassian.com/console",
+      "time": "10 min"
+    },
+    {
+      "actor": "you",
+      "title": "Add APIs and the callback URL",
+      "detail": "Permissions > Add the APIs you need. Authorization > OAuth 2.0 (3LO) > Configure, and enter the Callback URL. The redirect_uri must match it. Client ID and secret are under Settings.",
+      "url": "https://developer.atlassian.com/cloud/jira/platform/oauth-2-3lo-apps/",
+      "time": "15 min"
+    },
+    {
+      "actor": "you",
+      "title": "Build the authorization URL correctly",
+      "detail": "Atlassian requires audience=api.atlassian.com and prompt=consent alongside the usual client_id, scope, redirect_uri, state and response_type=code. Missing audience is a common first-attempt failure. Token endpoint is https://auth.atlassian.com/oauth/token.",
+      "url": "https://developer.atlassian.com/cloud/jira/platform/oauth-2-3lo-apps/",
+      "time": "30 min"
+    },
+    {
+      "actor": "you",
+      "title": "Enable sharing",
+      "detail": "Distribution > Enable sharing, then copy the authorization URL and send it to users. Atlassian notes that enabling sharing does not make your app available on the Atlassian Marketplace.",
+      "url": "https://developer.atlassian.com/cloud/jira/platform/oauth-2-3lo-apps/",
+      "time": "5 min"
+    },
+    {
+      "actor": "provider",
+      "title": "Optional approval",
+      "detail": "Submit through the listing flow, choosing 'My app isn't directly installable', to have Atlassian review and approve the integration so users stop seeing the unreviewed warning. Turnaround is not published.",
+      "url": "https://developer.atlassian.com/platform/marketplace/knowledge-base/listing-a-third-party-integration-on-the-atlassian-marketplace/",
+      "time": "Not published"
+    }
   ],
   "blockers": [
-    { "symptom": "Your integration works for one customer and starts getting 429s as you add more.", "cause": "Tier 1 is a single shared 65,000 point hourly quota across all tenants. It is not per customer.", "fix": "Apply for Tier 2 per-tenant limits, which Atlassian grants only after review, at 100,000 plus 10 times the user count per hour for Standard, capped at 500,000. Atlassian also states plainly that limits cannot be increased on demand. Design for this from the start: reads of issues cost 1 point, identity reads cost 2." },
-    { "symptom": "invalid_grant with a 403 on refresh.", "cause": "The refresh token expired, or your app did not replace the previous refresh token. A user password change also triggers it.", "fix": "Atlassian rotates refresh tokens and disables the one you just used. Persist the new token on every refresh. There is a 10 minute reuse interval that does not trigger breach detection, which is your safety margin for lost responses." },
-    { "symptom": "You get no refresh token at all.", "cause": "offline_access was not in the scope list.", "fix": "Add it. Without it you only get an access token." },
-    { "symptom": "Users see a warning that the app has not been reviewed.", "cause": "The integration is shared but not approved.", "fix": "Submit for approval. Note that you can submit without building a full Marketplace listing, and that providing a test instance speeds it up." },
-    { "symptom": "Existing users lose access after you add a scope.", "cause": "Users who previously consented to the old scopes must re-consent to the new ones.", "fix": "Plan a re-consent wave into any scope change." }
+    {
+      "symptom": "Your integration works for one customer and starts getting 429s as you add more.",
+      "cause": "Tier 1 is a single shared 65,000 point hourly quota across all tenants. It is not per customer.",
+      "fix": "Apply for Tier 2 per-tenant limits, which Atlassian grants only after review, at 100,000 plus 10 times the user count per hour for Standard, capped at 500,000. Atlassian also states plainly that limits cannot be increased on demand. Design for this from the start: reads of issues cost 1 point, identity reads cost 2."
+    },
+    {
+      "symptom": "invalid_grant with a 403 on refresh.",
+      "cause": "The refresh token expired, or your app did not replace the previous refresh token. A user password change also triggers it.",
+      "fix": "Atlassian rotates refresh tokens and disables the one you just used. Persist the new token on every refresh. There is a 10 minute reuse interval that does not trigger breach detection, which is your safety margin for lost responses."
+    },
+    {
+      "symptom": "You get no refresh token at all.",
+      "cause": "offline_access was not in the scope list.",
+      "fix": "Add it. Without it you only get an access token."
+    },
+    {
+      "symptom": "Users see a warning that the app has not been reviewed.",
+      "cause": "The integration is shared but not approved.",
+      "fix": "Submit for approval. Note that you can submit without building a full Marketplace listing, and that providing a test instance speeds it up."
+    },
+    {
+      "symptom": "Existing users lose access after you add a scope.",
+      "cause": "Users who previously consented to the old scopes must re-consent to the new ones.",
+      "fix": "Plan a re-consent wave into any scope change."
+    }
   ],
   "ship_today": {
     "strategy": "Create the integration, enable sharing, send the authorization URL. Real customers can connect today with a warning banner. Submit for approval in parallel if the banner matters to your buyers.",
@@ -62,11 +147,36 @@
   },
   "rate_limits": "Points-based. Tier 1 is a single shared 65,000 point hourly quota across all tenants. Tier 2 per-tenant limits are granted only after review. On 429, check Retry-After and RateLimit-Reason.",
   "sources": [
-    { "url": "https://developer.atlassian.com/cloud/jira/platform/oauth-2-3lo-apps/", "title": "OAuth 2.0 (3LO) apps", "kind": "official", "read": "2026-12-22" },
-    { "url": "https://developer.atlassian.com/platform/marketplace/", "title": "Atlassian Marketplace", "kind": "official", "read": "2026-12-22" },
-    { "url": "https://developer.atlassian.com/cloud/jira/platform/scopes-for-oauth-2-3LO-and-forge-apps/", "title": "Scopes for OAuth 2.0 (3LO) and Forge apps", "kind": "official", "read": "2026-12-22" },
-    { "url": "https://developer.atlassian.com/cloud/jira/platform/rate-limiting/", "title": "Rate limiting", "kind": "official", "read": "2026-12-22" },
-    { "url": "https://developer.atlassian.com/platform/marketplace/knowledge-base/listing-a-third-party-integration-on-the-atlassian-marketplace/", "title": "Listing a third-party integration", "kind": "official", "read": "2026-12-22" }
+    {
+      "url": "https://developer.atlassian.com/cloud/jira/platform/oauth-2-3lo-apps/",
+      "title": "OAuth 2.0 (3LO) apps",
+      "kind": "official",
+      "read": "2026-12-22"
+    },
+    {
+      "url": "https://developer.atlassian.com/platform/marketplace/",
+      "title": "Atlassian Marketplace",
+      "kind": "official",
+      "read": "2026-12-22"
+    },
+    {
+      "url": "https://developer.atlassian.com/cloud/jira/platform/scopes-for-oauth-2-3LO-and-forge-apps/",
+      "title": "Scopes for OAuth 2.0 (3LO) and Forge apps",
+      "kind": "official",
+      "read": "2026-12-22"
+    },
+    {
+      "url": "https://developer.atlassian.com/cloud/jira/platform/rate-limiting/",
+      "title": "Rate limiting",
+      "kind": "official",
+      "read": "2026-12-22"
+    },
+    {
+      "url": "https://developer.atlassian.com/platform/marketplace/knowledge-base/listing-a-third-party-integration-on-the-atlassian-marketplace/",
+      "title": "Listing a third-party integration",
+      "kind": "official",
+      "read": "2026-12-22"
+    }
   ],
   "evidence": {
     "level": "docs-verified",
@@ -84,5 +194,10 @@
     ]
   },
   "generated": "curated",
-  "updated": "2026-12-22"
+  "updated": "2026-12-22",
+  "runway": {
+    "class": "open",
+    "detail": "Enable sharing and send the authorization URL. Users see an unreviewed warning but are not blocked.",
+    "trigger": null
+  }
 }

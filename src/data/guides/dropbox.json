@@ -38,21 +38,32 @@
   "scope_ladder": [
     {
       "band": "App folder",
-      "scopes": ["files.content.read", "files.content.write"],
+      "scopes": [
+        "files.content.read",
+        "files.content.write"
+      ],
       "unlocks": "Read and write inside a single folder created for your app",
       "consequence": "Chosen at creation. The least invasive option and the easiest to justify at production review, which checks that you do not request an unnecessarily broad permission for the functionality provided.",
       "tier": 1
     },
     {
       "band": "Full Dropbox",
-      "scopes": ["files.metadata.read", "files.content.read", "sharing.write"],
+      "scopes": [
+        "files.metadata.read",
+        "files.content.read",
+        "sharing.write"
+      ],
       "unlocks": "The user's entire Dropbox",
       "consequence": "Also chosen at creation. Required for extensions. Expect the production reviewer to ask why app folder access is not enough.",
       "tier": 2
     },
     {
       "band": "Team scopes",
-      "scopes": ["team_data.member", "members.read", "team_info.read"],
+      "scopes": [
+        "team_data.member",
+        "members.read",
+        "team_info.read"
+      ],
       "unlocks": "Business API access at the team level",
       "consequence": "The resulting token belongs to the team rather than the authorizing administrator. Generating a token is disabled unless you are a team admin.",
       "tier": 2
@@ -140,9 +151,24 @@
   },
   "rate_limits": "Not stated on the OAuth or developer guide pages we read.",
   "sources": [
-    { "url": "https://docs.dropboxapi.com/dropbox-api/docs/oauth", "title": "OAuth guide", "kind": "official", "read": "2026-12-22" },
-    { "url": "https://docs.dropboxapi.com/dropbox-api/docs/developer-resources/developer-guide", "title": "Developer guide, including Production approval", "kind": "official", "read": "2026-12-22" },
-    { "url": "https://docs.dropboxapi.com/dropbox-api/docs/get-started/authorization", "title": "Authorization", "kind": "official", "read": "2026-12-22" }
+    {
+      "url": "https://docs.dropboxapi.com/dropbox-api/docs/oauth",
+      "title": "OAuth guide",
+      "kind": "official",
+      "read": "2026-12-22"
+    },
+    {
+      "url": "https://docs.dropboxapi.com/dropbox-api/docs/developer-resources/developer-guide",
+      "title": "Developer guide, including Production approval",
+      "kind": "official",
+      "read": "2026-12-22"
+    },
+    {
+      "url": "https://docs.dropboxapi.com/dropbox-api/docs/get-started/authorization",
+      "title": "Authorization",
+      "kind": "official",
+      "read": "2026-12-22"
+    }
   ],
   "evidence": {
     "level": "docs-verified",
@@ -156,5 +182,10 @@
     ]
   },
   "generated": "curated",
-  "updated": "2026-12-22"
+  "updated": "2026-12-22",
+  "runway": {
+    "class": "capped",
+    "detail": "Development status behaves exactly like production until your 50th linked user, which starts a two-week countdown to a hard freeze on new links.",
+    "trigger": "50 linked users"
+  }
 }

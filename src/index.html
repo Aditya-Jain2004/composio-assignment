@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>OAuth Runway</title>
-<meta name="claude:search" content="A reference library of provider OAuth app setup guides for developers building AI agents. Each guide says how long it takes to get a working connection, how long until arbitrary users can connect, what review or audit stands in the way, and which scopes trigger it. Includes a live agent that researches any app you name and drafts a guide with sources. Resembles a developer handbook crossed with a compliance tracker.">
+<meta name="claude:search" content="A reference library of provider OAuth app setup guides for developers building AI agents. Each guide says how long it takes to get a working connection, how long until arbitrary users can connect, what review or audit stands in the way, and which scopes trigger it. Includes a planner that takes a set of apps and works out which one sets your launch date, and a live agent that researches any app you name and drafts a guide with sources. Resembles a developer handbook crossed with a compliance tracker.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
@@ -15,11 +15,12 @@
 <header class="masthead">
   <div class="masthead-inner">
     <a class="logo" href="#index">OAuth <span>Runway</span></a>
-    <p class="masthead-tag">How long before your users can actually connect this app?</p>
     <nav>
       <a href="#index" data-nav="index">Library</a>
-      <a href="#generate" data-nav="generate">Generate a guide</a>
+      <a href="#plan" data-nav="plan">Your stack<span class="plan-badge" id="plan-count" style="display:none"></span></a>
+      <a href="#generate" data-nav="generate">Generate</a>
       <a href="#method" data-nav="method">Method</a>
+      <button class="theme-btn" id="theme-btn" type="button" aria-label="Switch theme">&#9790;</button>
     </nav>
   </div>
 </header>

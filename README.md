@@ -5,9 +5,10 @@ researches any app you name and drafts a guide live.
 
 **Live experience (full, with the generation agent):** https://claude.ai/artifact/TkdY1dJZSVYQH5SPB47ULp
 
-**Static mirror on Vercel:** the guide library, deployed from this repo. Live generation runs only on
-the claude.ai copy, because the research agent uses the artifact runtime's Claude access rather than an
-API key; the Vercel copy detects this and links across.
+**Static mirror on GitHub Pages:** https://aditya-jain2004.github.io/composio-assignment/ — the guide
+library and the planner, served straight from the `gh-pages` branch of this repo. No account or sign-in of any kind is needed to read it. Live generation
+runs only on the claude.ai copy, because the research agent uses the artifact runtime's Claude access
+rather than an API key; the Pages copy detects this and links across.
 
 Built for the Composio APM Integrations take-home. Research done 22 December 2026.
 
@@ -82,6 +83,33 @@ no review queue to join at all. The blocker is each individual customer's tenant
 amount of work on your side removes it. Calling that "a review that takes N weeks" would be wrong in a
 way that costs someone a quarter.
 
+### Runway, and the stack planner
+
+Tier answers "how hard is this one". It does not answer the question a developer actually has, which is
+"I need these five apps, so when can I launch". So each guide also carries a **runway class**, which
+names the *kind* of wait rather than its size:
+
+| Class | Meaning |
+| --- | --- |
+| Open | Nothing between registering and arbitrary users connecting. |
+| Capped | Works today, hits a documented ceiling later. |
+| Per customer | No central review. Each customer's own admin approves. |
+| Review, timed | Blocked until review, turnaround published. |
+| Review, untimed | Blocked until review, no turnaround published at all. |
+
+The split between the last two is the most useful line in the model, and it is not a difficulty
+distinction. Ten weeks is long, but you can submit ten weeks early and hold your date. An unpublished
+queue cannot be planned against at any lead time, so it has to be started on day one and every
+downstream commitment stays conditional. Shopify and Zoom sit on the wrong side of that line; Intuit,
+despite being slower on paper, sits on the right side.
+
+**The planner** (`#plan`) takes a set of apps and reasons over it. It names which provider sets the
+launch date, groups the rest by what kind of wait they are, and emits an ordered plan sequenced by lead
+time rather than by effort, so the queues you do not control get submitted first. It then runs the
+counterfactual that no provider's own documentation can: how many of your apps Composio already covers,
+and specifically whether the one blocking you is managed. If it is, your longest wait disappears
+entirely. If it is not, that wait is yours to serve, and the planner says so rather than burying it.
+
 ## The 13 providers in the library
 
 Chosen for contrast rather than popularity, so that every gate type and every tier is represented.
@@ -146,8 +174,8 @@ rather than an API key of its own.
 
 ### Deploying
 
-`vercel.json` builds with `node build.mjs` and serves `dist`. There is nothing to install and no
-environment variable to set, so importing this repo into Vercel with its defaults is enough.
+`node build.mjs` writes a fully static `dist/` with no dependencies, so any static host will serve it.
+The `gh-pages` branch of this repo holds a built copy, published with `scripts/publish-pages.sh`.
 
 ### Repository layout
 

@@ -18,8 +18,16 @@
     "review": "Only to remove the banner"
   },
   "time": {
-    "first_connection": { "value": "20 to 40 minutes", "basis": "docs", "note": "Create the app, set scopes and redirect URLs." },
-    "public_launch": { "value": "Same day with warnings. Marketplace review turnaround is not published.", "basis": "docs", "note": "HubSpot publishes only that unpublish requests are processed within 10 business days. It does not publish a review turnaround." }
+    "first_connection": {
+      "value": "20 to 40 minutes",
+      "basis": "docs",
+      "note": "Create the app, set scopes and redirect URLs."
+    },
+    "public_launch": {
+      "value": "Same day with warnings. Marketplace review turnaround is not published.",
+      "basis": "docs",
+      "note": "HubSpot publishes only that unpublish requests are processed within 10 business days. It does not publish a review turnaround."
+    }
   },
   "prereqs": [
     "A HubSpot developer account. Super Admin rights are required to update and submit an app listing.",
@@ -27,23 +35,107 @@
     "Users installing your app must be a Super Admin or have HubSpot Marketplace Access permissions."
   ],
   "scope_ladder": [
-    { "band": "Default", "scopes": ["oauth"], "unlocks": "Baseline", "consequence": "Added by default to all apps.", "tier": 1 },
-    { "band": "Standard CRM", "scopes": ["crm.objects.contacts.read", "crm.objects.companies.read", "crm.objects.deals.read"], "unlocks": "Core CRM objects", "consequence": "Available to all account tiers. Safe to make required.", "tier": 1 },
-    { "band": "Tier-gated", "scopes": ["crm.objects.custom.read", "crm.objects.contacts.sensitive.read", "crm.objects.leads.read", "analytics.behavioral_events.send"], "unlocks": "Custom objects, sensitive properties, leads, behavioural events", "consequence": "Each requires a specific product tier. Custom objects and sensitive contact properties are Enterprise only. Leads needs Sales Hub Professional or Enterprise. If included as required, installation fails for every account below that tier.", "tier": 3 },
-    { "band": "Highly sensitive", "scopes": ["crm.objects.contacts.highly_sensitive.read", "crm.objects.companies.highly_sensitive.read"], "unlocks": "Highly sensitive property data", "consequence": "Enterprise only. Note the inconsistency: the equivalent ticket scopes are listed as available to all accounts.", "tier": 3 }
+    {
+      "band": "Default",
+      "scopes": [
+        "oauth"
+      ],
+      "unlocks": "Baseline",
+      "consequence": "Added by default to all apps.",
+      "tier": 1
+    },
+    {
+      "band": "Standard CRM",
+      "scopes": [
+        "crm.objects.contacts.read",
+        "crm.objects.companies.read",
+        "crm.objects.deals.read"
+      ],
+      "unlocks": "Core CRM objects",
+      "consequence": "Available to all account tiers. Safe to make required.",
+      "tier": 1
+    },
+    {
+      "band": "Tier-gated",
+      "scopes": [
+        "crm.objects.custom.read",
+        "crm.objects.contacts.sensitive.read",
+        "crm.objects.leads.read",
+        "analytics.behavioral_events.send"
+      ],
+      "unlocks": "Custom objects, sensitive properties, leads, behavioural events",
+      "consequence": "Each requires a specific product tier. Custom objects and sensitive contact properties are Enterprise only. Leads needs Sales Hub Professional or Enterprise. If included as required, installation fails for every account below that tier.",
+      "tier": 3
+    },
+    {
+      "band": "Highly sensitive",
+      "scopes": [
+        "crm.objects.contacts.highly_sensitive.read",
+        "crm.objects.companies.highly_sensitive.read"
+      ],
+      "unlocks": "Highly sensitive property data",
+      "consequence": "Enterprise only. Note the inconsistency: the equivalent ticket scopes are listed as available to all accounts.",
+      "tier": 3
+    }
   ],
   "steps": [
-    { "actor": "you", "title": "Use the current developer platform, not legacy apps", "detail": "As of June 23, 2026, legacy public apps can no longer be created. Older tutorials and much of the indexed documentation describe the legacy flow. Start from the developer platform docs.", "url": "https://developers.hubspot.com/docs/apps/developer-platform/build-apps/create-an-app", "time": "15 min" },
-    { "actor": "you", "title": "Split scopes into required and optional", "detail": "This is the most important decision on HubSpot. Optional scopes are automatically dropped from the authorization request if the user selects an account that does not have access to that tool. Required scopes cause an outright error. Put every tier-gated scope in optional_scope and degrade gracefully.", "url": "https://developers.hubspot.com/docs/apps/legacy-apps/authentication/scopes", "time": "1 hour" },
-    { "actor": "you", "title": "Set redirect URLs", "detail": "The URL must use https in production, though http is allowed for localhost testing, and you must use a domain because IP addresses are not supported. Multiple redirect URLs are allowed.", "url": "https://developers.hubspot.com/docs/guides/apps/authentication/working-with-oauth", "time": "10 min" },
-    { "actor": "you", "title": "Verify your domain to soften the warning", "detail": "Domain verification uses DNS TXT records and changes the install banner from 'has not been verified' to 'has not been reviewed or approved by HubSpot'. You can only have one verified domain per account. It is not required if the app is listed on the Marketplace.", "url": "https://developers.hubspot.com/docs/guides/apps/public-apps/overview", "time": "1 day including DNS propagation" },
-    { "actor": "provider", "title": "Marketplace review, to remove the banner entirely", "detail": "The HubSpot Ecosystem Quality team reviews the submission and follows up by email with an approval or rejection. Listed apps show no warning banner. Turnaround is not published.", "url": "https://developers.hubspot.com/docs/apps/developer-platform/list-apps/listing-your-app/listing-your-app", "time": "Not published" }
+    {
+      "actor": "you",
+      "title": "Use the current developer platform, not legacy apps",
+      "detail": "As of June 23, 2026, legacy public apps can no longer be created. Older tutorials and much of the indexed documentation describe the legacy flow. Start from the developer platform docs.",
+      "url": "https://developers.hubspot.com/docs/apps/developer-platform/build-apps/create-an-app",
+      "time": "15 min"
+    },
+    {
+      "actor": "you",
+      "title": "Split scopes into required and optional",
+      "detail": "This is the most important decision on HubSpot. Optional scopes are automatically dropped from the authorization request if the user selects an account that does not have access to that tool. Required scopes cause an outright error. Put every tier-gated scope in optional_scope and degrade gracefully.",
+      "url": "https://developers.hubspot.com/docs/apps/legacy-apps/authentication/scopes",
+      "time": "1 hour"
+    },
+    {
+      "actor": "you",
+      "title": "Set redirect URLs",
+      "detail": "The URL must use https in production, though http is allowed for localhost testing, and you must use a domain because IP addresses are not supported. Multiple redirect URLs are allowed.",
+      "url": "https://developers.hubspot.com/docs/guides/apps/authentication/working-with-oauth",
+      "time": "10 min"
+    },
+    {
+      "actor": "you",
+      "title": "Verify your domain to soften the warning",
+      "detail": "Domain verification uses DNS TXT records and changes the install banner from 'has not been verified' to 'has not been reviewed or approved by HubSpot'. You can only have one verified domain per account. It is not required if the app is listed on the Marketplace.",
+      "url": "https://developers.hubspot.com/docs/guides/apps/public-apps/overview",
+      "time": "1 day including DNS propagation"
+    },
+    {
+      "actor": "provider",
+      "title": "Marketplace review, to remove the banner entirely",
+      "detail": "The HubSpot Ecosystem Quality team reviews the submission and follows up by email with an approval or rejection. Listed apps show no warning banner. Turnaround is not published.",
+      "url": "https://developers.hubspot.com/docs/apps/developer-platform/list-apps/listing-your-app/listing-your-app",
+      "time": "Not published"
+    }
   ],
   "blockers": [
-    { "symptom": "Customers abandon the install screen.", "cause": "An unverified app shows a warning banner and the user must type 'I accept the risk' to connect.", "fix": "Verify your domain first, which is cheap and downgrades the wording, then pursue a listing. Do not assume the install flow converts before you have seen the banner yourself." },
-    { "symptom": "A customer gets an error installing your app and you cannot reproduce it.", "cause": "Your app includes a required scope their account tier does not have. HubSpot's docs: users will get an error if they try to install your app in an account that does not have access to an included scope.", "fix": "Move every tier-gated scope to optional_scope. Test against a free HubSpot account, not only your developer account, which may have elevated access." },
-    { "symptom": "Your app has access the user should not have.", "cause": "HubSpot states that access tokens reflect the scopes requested from the app and do not reflect the permissions or limitations of what a user can do.", "fix": "Enforce the user's own permissions in your own layer. Do not rely on the token to do it." },
-    { "symptom": "The app does not appear on the customer's Connected Apps page.", "cause": "An app will not appear there until the initial access and refresh tokens are created.", "fix": "Expected behaviour, not a bug. Complete the token exchange before telling the user they are connected." }
+    {
+      "symptom": "Customers abandon the install screen.",
+      "cause": "An unverified app shows a warning banner and the user must type 'I accept the risk' to connect.",
+      "fix": "Verify your domain first, which is cheap and downgrades the wording, then pursue a listing. Do not assume the install flow converts before you have seen the banner yourself."
+    },
+    {
+      "symptom": "A customer gets an error installing your app and you cannot reproduce it.",
+      "cause": "Your app includes a required scope their account tier does not have. HubSpot's docs: users will get an error if they try to install your app in an account that does not have access to an included scope.",
+      "fix": "Move every tier-gated scope to optional_scope. Test against a free HubSpot account, not only your developer account, which may have elevated access."
+    },
+    {
+      "symptom": "Your app has access the user should not have.",
+      "cause": "HubSpot states that access tokens reflect the scopes requested from the app and do not reflect the permissions or limitations of what a user can do.",
+      "fix": "Enforce the user's own permissions in your own layer. Do not rely on the token to do it."
+    },
+    {
+      "symptom": "The app does not appear on the customer's Connected Apps page.",
+      "cause": "An app will not appear there until the initial access and refresh tokens are created.",
+      "fix": "Expected behaviour, not a bug. Complete the token exchange before telling the user they are connected."
+    }
   ],
   "ship_today": {
     "strategy": "Create the app, put tier-gated scopes in optional_scope, verify your domain, and ship. Customers can install today. The banner costs conversion but blocks nothing.",
@@ -61,11 +153,36 @@
   },
   "rate_limits": "Not verified. The usage-details documentation page returned HTTP 404 when we tried to read it.",
   "sources": [
-    { "url": "https://developers.hubspot.com/docs/guides/apps/authentication/working-with-oauth", "title": "Working with OAuth", "kind": "official", "read": "2026-12-22" },
-    { "url": "https://developers.hubspot.com/docs/guides/apps/public-apps/overview", "title": "Public apps overview", "kind": "official", "read": "2026-12-22" },
-    { "url": "https://developers.hubspot.com/docs/apps/legacy-apps/authentication/scopes", "title": "Scopes", "kind": "official", "read": "2026-12-22" },
-    { "url": "https://developers.hubspot.com/docs/apps/developer-platform/list-apps/listing-your-app/listing-your-app", "title": "Listing your app", "kind": "official", "read": "2026-12-22" },
-    { "url": "https://developers.hubspot.com/docs/api-reference/legacy/authentication/oauth-tokens/v1/guide", "title": "OAuth tokens v1 guide", "kind": "official", "read": "2026-12-22" }
+    {
+      "url": "https://developers.hubspot.com/docs/guides/apps/authentication/working-with-oauth",
+      "title": "Working with OAuth",
+      "kind": "official",
+      "read": "2026-12-22"
+    },
+    {
+      "url": "https://developers.hubspot.com/docs/guides/apps/public-apps/overview",
+      "title": "Public apps overview",
+      "kind": "official",
+      "read": "2026-12-22"
+    },
+    {
+      "url": "https://developers.hubspot.com/docs/apps/legacy-apps/authentication/scopes",
+      "title": "Scopes",
+      "kind": "official",
+      "read": "2026-12-22"
+    },
+    {
+      "url": "https://developers.hubspot.com/docs/apps/developer-platform/list-apps/listing-your-app/listing-your-app",
+      "title": "Listing your app",
+      "kind": "official",
+      "read": "2026-12-22"
+    },
+    {
+      "url": "https://developers.hubspot.com/docs/api-reference/legacy/authentication/oauth-tokens/v1/guide",
+      "title": "OAuth tokens v1 guide",
+      "kind": "official",
+      "read": "2026-12-22"
+    }
   ],
   "evidence": {
     "level": "partial",
@@ -83,5 +200,10 @@
     ]
   },
   "generated": "curated",
-  "updated": "2026-12-22"
+  "updated": "2026-12-22",
+  "runway": {
+    "class": "capped",
+    "detail": "Installs work immediately, but every one shows a warning the user must clear by typing 'I accept the risk' until you are listed.",
+    "trigger": "Conversion, from the first install"
+  }
 }
