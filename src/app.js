@@ -1274,7 +1274,7 @@ function renderGenerate(view) {
       " library guides are complete on this host, with their sources and evidence panels. The live flow runs on the claude.ai copy of this same build: "));
     avail.appendChild(el("a", { href: ARTIFACT_URL, rel: "noopener noreferrer", text: ARTIFACT_URL }));
     avail.appendChild(document.createTextNode(
-      " That copy is private unless its owner has shared it with you, and the repository's README links a recording of one live run for anyone who cannot open it."));
+      " That copy is private unless its owner has shared it with you. The repository's README, under \u201cSeeing it run\u201d, is where a recording of one live run is linked for anyone who cannot."));
     go.disabled = true;
     go.textContent = "Not available on this host";
   });
