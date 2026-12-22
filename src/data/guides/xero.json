@@ -1,0 +1,274 @@
+{
+  "slug": "xero",
+  "name": "Xero",
+  "website": "https://developer.xero.com",
+  "category": "Finance",
+  "composio": {
+    "toolkit": null,
+    "managed": false,
+    "note": "Xero does not appear in Composio's managed OAuth directory as captured on 2026-12-22, so there is no managed app to fall back on here. The OAuth app, the monthly plan fee, the certification and the annual security assessment are all yours. This is the shape of the problem for the roughly 930 toolkits outside the managed list, and it is why the managed list is worth checking before you estimate anything."
+  },
+  "tier": 2,
+  "gate": "paid-plan",
+  "verdict": "Xero is the provider where the gate is money and a published price list rather than a review queue. Five organisations can connect today, free, with no review of any kind. Fifty costs $35 AUD a month. One thousand requires app certification, and the security self-assessment that Xero says to complete before you reach that number caps you at 999 until it passes. The limit that bites first is not yours at all: each Xero organisation can connect a maximum of five uncertified apps, so until you are certified you are competing for a slot with every other uncertified integration your customer already has.",
+  "headline": {
+    "to_test_connection": "1 hour",
+    "to_public_launch": "Same day, up to 5 connections",
+    "cost": "Free to 5 connections, then $35 AUD a month",
+    "review": "Certification at 1,000 connections"
+  },
+  "time": {
+    "first_connection": {
+      "value": "30 to 60 minutes",
+      "basis": "docs",
+      "note": "Create the app in the developer portal, set an https redirect URI, run the authorization code flow and call the connections endpoint to find the tenant id. Nothing is reviewed at this stage and no plan is required."
+    },
+    "public_launch": {
+      "value": "Same day for up to 5 organisations. Beyond that it is a plan upgrade, and past 1,000 connections it is certification plus a security self-assessment quoted at 5 working days for you plus 5 to 10 working days for Xero.",
+      "basis": "docs",
+      "note": "Xero publishes a turnaround for the security self-assessment but not for app certification itself, so the certification wait is the part you cannot plan against. Certification is requested as part of the upgrade to the Plus plan from Manage Plan in the developer centre."
+    }
+  },
+  "prereqs": [
+    "A Xero account, and an organisation to test against. Xero's certification checkpoints reference a demo company and the API Explorer for testing.",
+    "An https redirect URI. http://localhost/ is accepted for testing, but http://127.0.0.1 is not.",
+    "A card on file before you can move from the free Starter plan to Core.",
+    "For certification: Sign Up with Xero implemented, and ten active customer connections. Xero's build guide lists both as prerequisites it checks before reviewing your integration.",
+    "For Practice Manager scopes or anything in financial services (banking, payments, lending, insurance): prior approval from Xero before you can even apply, by email for practice APIs and by form for financial services.",
+    "Publicly accessible support documentation, if you intend to list in the Xero App Store."
+  ],
+  "scope_ladder": [
+    {
+      "band": "Sign in with Xero",
+      "scopes": [
+        "openid",
+        "profile",
+        "email",
+        "offline_access"
+      ],
+      "unlocks": "Identity, and a refresh token",
+      "consequence": "No organisation data at all, and no review. offline_access is the one people forget: without it you get no refresh token, and the connection dies 30 minutes after consent.",
+      "tier": 1,
+      "gate": "none"
+    },
+    {
+      "band": "Granular accounting",
+      "scopes": [
+        "accounting.invoices",
+        "accounting.payments",
+        "accounting.contacts.read",
+        "accounting.settings.read"
+      ],
+      "unlocks": "Invoices, payments, contacts and organisation settings",
+      "consequence": "Available to any app with no review. Broad scopes such as accounting.transactions and accounting.reports.read are marked deprecated and stated as available until September 2027. All new and existing Web and PKCE apps were assigned granular scopes from March 2026, so write against the granular names.",
+      "tier": 1,
+      "gate": "none"
+    },
+    {
+      "band": "Premium endpoints",
+      "scopes": [
+        "accounting.journals.read"
+      ],
+      "unlocks": "The general ledger",
+      "consequence": "Xero calls the Journals endpoint a premium feature: included in the Advanced tier and above for multi-organisation apps, and in the Builder plan for single-organisation apps. On the Builder plan it triggers an approval process with a short security assessment that you have 30 days to complete, or the app is downgraded, loses Journals access and the organisation is disconnected.",
+      "tier": 2,
+      "gate": "paid-plan"
+    },
+    {
+      "band": "Practice Manager",
+      "scopes": [
+        "practicemanager",
+        "practicemanager.client",
+        "practicemanager.job"
+      ],
+      "unlocks": "An accounting practice's own client, job and time data",
+      "consequence": "Xero's scopes page states that you must first register as an app partner and complete a security self-assessment questionnaire, and that your app cannot request Practice Manager scopes until you have started that process. Prior approval is by email to Xero before you apply at all.",
+      "tier": 3,
+      "gate": "platform-review"
+    },
+    {
+      "band": "Financial services",
+      "scopes": [
+        "paymentservices",
+        "bankfeedsv2",
+        "finance.statements.read",
+        "accountdata.balances.read"
+      ],
+      "unlocks": "Payment services, bank feeds, financial statements and account data",
+      "consequence": "Xero's scopes page: these 'are only available after additional certification', you must tell Xero you need them when you register as a partner, and 'additional commercial agreements may apply'. No turnaround, no price and no eligibility criteria are published for any of it.",
+      "tier": 4,
+      "gate": "review-discretionary"
+    }
+  ],
+  "steps": [
+    {
+      "actor": "agent",
+      "title": "Check your scopes against the additional-certification list before anything else",
+      "detail": "Most of the accounting API needs no permission at all, but payment services, bank feeds, the Finance API and the Account Data API are only available after additional certification, and Practice Manager cannot even be requested until you have started the partner process. Decide which list you are on before you estimate the work, because the answer is either an afternoon or a commercial negotiation.",
+      "url": "https://developer.xero.com/documentation/guides/oauth2/scopes/",
+      "time": "20 min"
+    },
+    {
+      "actor": "you",
+      "title": "Create the app and set an https redirect URI",
+      "detail": "Add the redirect URI when you create the app; you can add more later on the app's Configuration page. It must be https. For testing, http://localhost/ is accepted but http://127.0.0.1 is explicitly not.",
+      "url": "https://developer.xero.com/documentation/guides/oauth2/auth-flow/",
+      "time": "20 min"
+    },
+    {
+      "actor": "you",
+      "title": "Run the authorization code flow, then find the tenant",
+      "detail": "Send the user to https://login.xero.com/identity/connect/authorize, exchange at https://identity.xero.com/connect/token with HTTP basic auth over client_id:client_secret. The code is single use and expires 5 minutes after issuance. The access token alone is not enough to call anything: GET https://api.xero.com/connections to list the tenants the user connected, then send both the bearer token and a xero-tenant-id header on every API call. Filter by authEventId, taken from authentication_event_id in the decoded token, to see only what was authorised in this flow.",
+      "url": "https://developer.xero.com/documentation/guides/oauth2/auth-flow/",
+      "time": "1 to 2 hours"
+    },
+    {
+      "actor": "you",
+      "title": "Handle refresh token rotation, including the grace window",
+      "detail": "Access tokens last 30 minutes, refresh tokens 60 days. Each refresh returns a new access token and a new refresh token, and you must save both. If your app fails to save the response, you can retry with the previous refresh token for a grace period of 30 minutes; after that the user has to reauthorise. Build the save before you build the refresh.",
+      "url": "https://developer.xero.com/documentation/guides/oauth2/auth-flow/",
+      "time": "Same day"
+    },
+    {
+      "actor": "you",
+      "title": "Onboard up to five organisations on the free plan",
+      "detail": "The Starter plan has no charge and a maximum of 5 connections, with 1,000 API calls per day per organisation. No certification, no review and no card. Xero's own build guide treats this as the beta-customer stage and says to grow past it by moving to the Core plan.",
+      "url": "https://developer.xero.com/pricing",
+      "time": "Immediate"
+    },
+    {
+      "actor": "you",
+      "title": "Move to Core when five is not enough",
+      "detail": "$35 AUD a month for 50 connections and 5,000 calls per day per tenant, plus 10 GB of monthly egress with overage at $2.40 AUD per GB. You need a card on file to move off Starter, and Xero charges it on the first of the following month. Still no certification.",
+      "url": "https://developer.xero.com/pricing",
+      "time": "Same day"
+    },
+    {
+      "actor": "you",
+      "title": "Get certified as part of the upgrade to Plus",
+      "detail": "Plus is $245 AUD a month for 1,000 connections and requires App Certification, which you request from Manage Plan in the developer centre once you are on Core. Review runs against the certification checkpoint matrix: branding, chart of accounts mapping, multicurrency, error handling, rounding, payments mapping and connection management are all marked Required, and multicurrency is marked high effort even if your app never creates foreign currency data. Xero also checks that you have built Sign Up with Xero and have ten active customer connections, and may ask you to provision a test account.",
+      "url": "https://developer.xero.com/documentation/best-practices/overview/cert-matrix/",
+      "time": "No turnaround published"
+    },
+    {
+      "actor": "provider",
+      "title": "Pass the security self-assessment before you reach 1,000 connections",
+      "detail": "Xero caps you at 999 connections and withholds the Practice Manager and Xero HQ APIs until the self-assessment passes, and sends you the assessment once you reach 800 connections or request Practice Manager access. Xero quotes around 5 working days for you to complete it and 5 to 10 working days to assess your answers, after which it may ask you to remediate: 30 days to supply a remediation plan, then 60 days to implement it. For multi-organisation apps the assessment is annual. The standard is based on the ABSIA add-on security standard and covers encryption in transit at TLS 1.2 or higher, key management, authentication, vulnerability management, encryption at rest, audit logging and data hosting.",
+      "url": "https://developer.xero.com/faq/xero-ecosystem-security-requirements-update",
+      "time": "5 working days plus 5 to 10, annually"
+    }
+  ],
+  "blockers": [
+    {
+      "symptom": "A customer cannot connect your app, and your own plan has connections to spare.",
+      "cause": "The limit you hit is theirs, not yours. Each organisation or practice is limited to connecting a maximum of five uncertified apps, and a single-organisation app counts toward that five.",
+      "fix": "There is nothing to change in your own app. Ask the customer to disconnect an uncertified app they no longer use, and treat certification as the real fix, since Xero states there is no limit on connecting certified apps. This is also the strongest commercial argument for certifying earlier than your connection count demands."
+    },
+    {
+      "symptom": "Connections stop refreshing after a deploy, a crash or a dropped response.",
+      "cause": "Refresh tokens are single use. Every refresh returns a new one and replaces the old, so an app that did not persist the response is holding a token Xero has already retired.",
+      "fix": "Retry with the previous refresh token inside the 30-minute grace period. After that the user must reauthorise. Persist the new token before you use the new access token, not after."
+    },
+    {
+      "symptom": "The redirect URI works locally and fails everywhere else.",
+      "cause": "Xero requires https. The only exception is http://localhost/, and the documentation states explicitly that http://127.0.0.1 is not accepted in its place.",
+      "fix": "Use https outside local development, and localhost by name rather than by loopback address during it."
+    },
+    {
+      "symptom": "HTTP 429 with no obvious pattern.",
+      "cause": "Four separate limits apply: 5 concurrent calls and 60 calls a minute per tenant, 1,000 calls a day on free plans or 5,000 on paid, and 10,000 calls a minute across all your tenants.",
+      "fix": "Read the X-Rate-Limit-Problem header to learn which limit you hit, and the Retry-After header for the minute and daily limits. Requests are counted against a fixed window that resets at a different time for each tenant, so do not assume one shared clock. Every response also carries X-DayLimit-Remaining, X-MinLimit-Remaining and X-AppMinLimit-Remaining, which is enough to back off before you are throttled."
+    },
+    {
+      "symptom": "Journals access disappears a month after you paid for the plan that included it.",
+      "cause": "On a single-organisation app, the Builder plan grants Journals access immediately and then sends you a security assessment with a 30-day deadline. Missing it downgrades the app to Maker, removes Journals access and disconnects the organisation.",
+      "fix": "Start the assessment the day you buy the plan. Xero refunds the unused part of the plan on downgrade, but retaking the assessment means buying the Builder plan again and reconnecting the organisation."
+    }
+  ],
+  "ship_today": {
+    "strategy": "Five real organisations today, for nothing, with no review of any kind. That is enough for a pilot and, for a focused agent product, enough for a first paying cohort. The decision point is not technical and not a queue: it is $35 AUD a month at 50 connections, $245 at 1,000 with certification attached, and a security self-assessment that Xero wants finished before you get there.",
+    "ceiling": "5 connections on the free Starter plan, 1,000 API calls per day per organisation, and no more than five uncertified apps connected to any one customer's organisation including yours."
+  },
+  "watch_out": [
+    "The first limit you hit is your customer's, not yours. Each Xero organisation can connect five uncertified apps, so a customer who already runs an uncertified payroll and an uncertified expenses tool has two slots left for everybody else.",
+    "Egress is metered and billed. Core includes 10 GB a month and overage is $2.40 AUD per GB; Xero excludes the organisation endpoint from the allotment. An agent that polls is a cost line, not just a rate limit problem.",
+    "Connections cannot be pooled. Xero states that apps cannot share connection counts or API volume even when they belong to the same developer, so splitting one product into two apps buys no headroom.",
+    "Scopes are additive and cannot be narrowed. You can add scopes by sending the user through the flow again, but the only way to reduce consented scopes is to revoke the token and start over.",
+    "Broad accounting scopes are on a clock. accounting.transactions and accounting.reports.read are marked deprecated with availability stated until September 2027.",
+    "Prices on Xero's pricing page are in AUD and tax exclusive, and the Enterprise tier is price on application.",
+    "Partner edition organisations such as cashbook and ledger can be connected, but only a member of the practice staff can authorise the connection: managed client and cashbook client roles cannot."
+  ],
+  "tokens": {
+    "access": "30 minutes. The id_token, if you requested OpenID scopes, lasts 5 minutes.",
+    "refresh": "60 days, and only issued if you requested the offline_access scope.",
+    "rotation": "Single use. Each refresh returns a new refresh token which replaces the old one, and both tokens must be saved. A 30-minute grace period lets you retry the previous refresh token if you failed to save the response."
+  },
+  "rate_limits": "Per tenant: 5 concurrent calls, 60 per minute, and 1,000 per day on free plans or 5,000 on paid plans. Across all tenants: 10,000 calls per minute. Exceeding any limit returns HTTP 429 with an X-Rate-Limit-Problem header naming it, plus Retry-After for the minute and daily limits. Remaining counts arrive on every response in X-DayLimit-Remaining, X-MinLimit-Remaining and X-AppMinLimit-Remaining. Maximum request size is 10 MB, with about 50 nodes per request recommended.",
+  "sources": [
+    {
+      "url": "https://developer.xero.com/documentation/guides/oauth2/limits/",
+      "title": "OAuth 2.0 API limits",
+      "kind": "official",
+      "read": "2026-12-22"
+    },
+    {
+      "url": "https://developer.xero.com/documentation/guides/oauth2/auth-flow/",
+      "title": "The standard authorization code flow",
+      "kind": "official",
+      "read": "2026-12-22"
+    },
+    {
+      "url": "https://developer.xero.com/documentation/guides/oauth2/scopes/",
+      "title": "Scopes",
+      "kind": "official",
+      "read": "2026-12-22"
+    },
+    {
+      "url": "https://developer.xero.com/pricing",
+      "title": "Multi Organisation App Pricing",
+      "kind": "official",
+      "read": "2026-12-22"
+    },
+    {
+      "url": "https://developer.xero.com/documentation/xero-app-store/app-partner-guides/building-and-growing-your-app/",
+      "title": "Building and growing your app",
+      "kind": "official",
+      "read": "2026-12-22"
+    },
+    {
+      "url": "https://developer.xero.com/documentation/best-practices/overview/cert-matrix/",
+      "title": "Certification checkpoint matrix",
+      "kind": "official",
+      "read": "2026-12-22"
+    },
+    {
+      "url": "https://developer.xero.com/faq/xero-ecosystem-security-requirements-update",
+      "title": "Xero Ecosystem Security Requirements Update FAQs",
+      "kind": "official",
+      "read": "2026-12-22"
+    }
+  ],
+  "evidence": {
+    "level": "docs-verified",
+    "tested": [
+      "Xero's developer documentation renders with JavaScript and returns only a page title to plain HTTP fetching, and three of the URLs a search engine offers for app certification returned 'Not Authorized.' or HTTP 404. Every fact in this guide was read by opening the page in a real browser, the same method Intuit QuickBooks needed.",
+      "The five-uncertified-apps-per-organisation limit, the plan connection ceilings and prices, the 30 minute and 60 day token lifetimes, the refresh grace period and the rate limit headers were all read verbatim on Xero's own pages rather than taken from blog posts.",
+      "The security assessment turnaround, the 30-day and 60-day remediation windows and the annual renewal were read on Xero's own security requirements FAQ."
+    ],
+    "unverified": [
+      "Xero's own pages disagree about when the security assessment becomes mandatory. The pricing page marks it required at the Advanced tier, which is 10,000 connections, while the build guide and the security FAQ both say to complete it before reaching 1,000 connections, with your numbers capped at 999 until it passes. This guide follows the stricter of the two, so treat the 1,000 figure as the planning number and expect to confirm it with your developer evangelist.",
+      "No turnaround is published anywhere we read for app certification itself. The 5 working days plus 5 to 10 working days figure applies to the security self-assessment only, so the certification wait is genuinely unknown and should not be promised to anyone.",
+      "No revenue share, listing fee or App Store commission appears on any page read here, and the commercial terms referenced for payment services and bank feeds scopes were not opened.",
+      "Whether Composio offers a Xero toolkit at all, managed or otherwise, could not be reconfirmed live: Xero is absent from the managed auth directory captured on 2026-12-22, and Composio's toolkit API now requires an API key, which this project deliberately does not hold.",
+      "Nothing here was tested against a live Xero organisation. No app was registered, no plan was bought and no connection was made, so every number is Xero's published claim rather than an observed one."
+    ]
+  },
+  "generated": "curated",
+  "updated": "2026-12-22",
+  "runway": {
+    "class": "capped",
+    "detail": "Five organisations connect today for nothing. Fifty cost $35 AUD a month, a thousand require app certification, and the security self-assessment holds you at 999 until it passes.",
+    "trigger": "5 connections free, then a paid plan, then certification at 1,000",
+    "trigger_kind": "ceiling"
+  }
+}

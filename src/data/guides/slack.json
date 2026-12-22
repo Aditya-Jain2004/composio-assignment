@@ -46,7 +46,8 @@
       ],
       "unlocks": "Post messages, slash commands, read the user directory",
       "consequence": "No scrutiny. Works unlisted with full rate limits on these methods.",
-      "tier": 1
+      "tier": 1,
+      "gate": "none"
     },
     {
       "band": "Channel reading",
@@ -58,7 +59,8 @@
       ],
       "unlocks": "Read message content in conversations the app is in",
       "consequence": "This is the scope band that makes or breaks a Slack agent. Unlisted apps get Tier 1 on conversations.history: 1 request per minute, max limit 15. Marketplace apps get Tier 3: 50+ per minute, max limit 999.",
-      "tier": 3
+      "tier": 2,
+      "gate": "rate-limited"
     },
     {
       "band": "User token scopes",
@@ -68,7 +70,8 @@
       ],
       "unlocks": "Act as the installing user, search workspace content",
       "consequence": "Slack's guidelines say they are 'unlikely to approve broad access to workspace message/file data (e.g. user token *:history scopes) without a clear use case' and will return submissions where user token scopes are used unnecessarily.",
-      "tier": 4
+      "tier": 3,
+      "gate": "review-discretionary"
     },
     {
       "band": "Admin scopes",
@@ -77,7 +80,8 @@
       ],
       "unlocks": "Workspace and org administration",
       "consequence": "Slack says they are 'unlikely to approve use of admin* scopes by apps submitting to the Slack Marketplace who are not part of our partner program'.",
-      "tier": 4
+      "tier": 3,
+      "gate": "review-discretionary"
     }
   ],
   "steps": [
@@ -241,6 +245,7 @@
   "runway": {
     "class": "capped",
     "detail": "Public distribution needs no review, but unlisted apps created after 29 May 2025 get one conversations.history call per minute with a 15 message cap. Marketplace listing fixes it and cannot be submitted until 10 workspaces already use the app.",
-    "trigger": "10 workspaces before you may even submit"
+    "trigger": "10 workspaces before you may even submit",
+    "trigger_kind": "condition"
   }
 }

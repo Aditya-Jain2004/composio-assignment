@@ -44,7 +44,8 @@
       ],
       "unlocks": "Standard Jira read and write",
       "consequence": "Atlassian's recommendation is to use classic scopes and to use granular scopes only when you cannot use classic ones.",
-      "tier": 1
+      "tier": 1,
+      "gate": "none"
     },
     {
       "band": "Granular scopes",
@@ -54,7 +55,8 @@
       ],
       "unlocks": "Fine-grained access",
       "consequence": "No review difference, but Atlassian recommends using fewer than 50 scopes in an application, and granular scopes make that limit easy to hit.",
-      "tier": 1
+      "tier": 1,
+      "gate": "none"
     },
     {
       "band": "offline_access",
@@ -63,7 +65,8 @@
       ],
       "unlocks": "A refresh token",
       "consequence": "Required to get a refresh token at all. Easy to forget and then discover your integration dies in an hour.",
-      "tier": 1
+      "tier": 1,
+      "gate": "none"
     }
   ],
   "steps": [

@@ -42,7 +42,8 @@
       ],
       "unlocks": "Baseline",
       "consequence": "Added by default to all apps.",
-      "tier": 1
+      "tier": 1,
+      "gate": "none"
     },
     {
       "band": "Standard CRM",
@@ -53,7 +54,8 @@
       ],
       "unlocks": "Core CRM objects",
       "consequence": "Available to all account tiers. Safe to make required.",
-      "tier": 1
+      "tier": 1,
+      "gate": "none"
     },
     {
       "band": "Tier-gated",
@@ -65,7 +67,8 @@
       ],
       "unlocks": "Custom objects, sensitive properties, leads, behavioural events",
       "consequence": "Each requires a specific product tier. Custom objects and sensitive contact properties are Enterprise only. Leads needs Sales Hub Professional or Enterprise. If included as required, installation fails for every account below that tier.",
-      "tier": 3
+      "tier": 3,
+      "gate": "plan-gate"
     },
     {
       "band": "Highly sensitive",
@@ -75,7 +78,8 @@
       ],
       "unlocks": "Highly sensitive property data",
       "consequence": "Enterprise only. Note the inconsistency: the equivalent ticket scopes are listed as available to all accounts.",
-      "tier": 3
+      "tier": 3,
+      "gate": "plan-gate"
     }
   ],
   "steps": [
@@ -204,6 +208,7 @@
   "runway": {
     "class": "capped",
     "detail": "Installs work immediately, but every one shows a warning the user must clear by typing 'I accept the risk' until you are listed.",
-    "trigger": "Conversion, from the first install"
+    "trigger": "a typed ‘I accept the risk’ on every install until you are listed",
+    "trigger_kind": "condition"
   }
 }

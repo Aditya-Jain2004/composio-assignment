@@ -45,7 +45,8 @@
       ],
       "unlocks": "The QuickBooks Online accounting API",
       "consequence": "The standard scope. Still requires production credentials, so still gated behind the questionnaire.",
-      "tier": 4
+      "tier": 4,
+      "gate": "third-party-audit"
     },
     {
       "band": "Payments",
@@ -54,7 +55,8 @@
       ],
       "unlocks": "Payments data",
       "consequence": "Financial data access. Expect the security review to be the slowest stage.",
-      "tier": 4
+      "tier": 4,
+      "gate": "third-party-audit"
     },
     {
       "band": "Identity",
@@ -67,7 +69,8 @@
       ],
       "unlocks": "Sign in with Intuit",
       "consequence": "Lighter, but does not avoid the production credentials gate if you also call the accounting API.",
-      "tier": 3
+      "tier": 3,
+      "gate": "platform-review"
     }
   ],
   "steps": [
@@ -187,6 +190,7 @@
   "runway": {
     "class": "review-timed",
     "detail": "Production credentials are withheld until an App Assessment Questionnaire is approved, with no published turnaround. App Store listing then adds published response times of 10, 30 and 5 business days.",
-    "trigger": "~45 business days of published review, plus an unpublished questionnaire"
+    "trigger": "~45 business days of published review, plus an unpublished questionnaire",
+    "trigger_kind": "wait"
   }
 }

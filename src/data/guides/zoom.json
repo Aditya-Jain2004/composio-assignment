@@ -44,7 +44,8 @@
       ],
       "unlocks": "The authorizing user's own data",
       "consequence": "Still reviewed, but the least contested.",
-      "tier": 3
+      "tier": 3,
+      "gate": "platform-review"
     },
     {
       "band": "Admin level",
@@ -53,7 +54,8 @@
       ],
       "unlocks": "Account-wide data",
       "consequence": "The user adding the app must be an account admin or owner.",
-      "tier": 3
+      "tier": 3,
+      "gate": "platform-review"
     },
     {
       "band": "Master level",
@@ -62,7 +64,8 @@
       ],
       "unlocks": "Across sub-accounts",
       "consequence": "Can only be granted to an account-level app by account owners.",
-      "tier": 4
+      "tier": 4,
+      "gate": "review-discretionary"
     }
   ],
   "steps": [

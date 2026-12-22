@@ -48,7 +48,8 @@
       ],
       "unlocks": "Catalogue and inventory",
       "consequence": "Still requires app review for a public app, but no protected customer data request.",
-      "tier": 3
+      "tier": 3,
+      "gate": "platform-review"
     },
     {
       "band": "Protected customer data level 1",
@@ -58,7 +59,8 @@
       ],
       "unlocks": "Customer data excluding name, address, phone and email",
       "consequence": "Public apps need a review to access level 1. Requires implementing level 1 requirements including encryption at rest and in transit, and data protection agreements with merchants.",
-      "tier": 3
+      "tier": 3,
+      "gate": "platform-review"
     },
     {
       "band": "Protected customer data level 2",
@@ -70,7 +72,8 @@
       ],
       "unlocks": "Customer PII",
       "consequence": "Each field is requested individually. Adds participation in data protection reviews and encryption of data backups. For custom apps, the merchant's store must be on the Grow plan or higher.",
-      "tier": 4
+      "tier": 4,
+      "gate": "third-party-audit"
     },
     {
       "band": "Individually granted scopes",
@@ -83,7 +86,8 @@
       ],
       "unlocks": "Orders beyond 60 days, payments, checkout extensions",
       "consequence": "Shopify grants some access scopes to individual apps rather than to every app that declares them, and requires a demonstration of need for each of these.",
-      "tier": 4
+      "tier": 4,
+      "gate": "review-discretionary"
     }
   ],
   "steps": [

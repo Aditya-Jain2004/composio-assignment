@@ -44,7 +44,8 @@
       ],
       "unlocks": "Read and write inside a single folder created for your app",
       "consequence": "Chosen at creation. The least invasive option and the easiest to justify at production review, which checks that you do not request an unnecessarily broad permission for the functionality provided.",
-      "tier": 1
+      "tier": 1,
+      "gate": "none"
     },
     {
       "band": "Full Dropbox",
@@ -55,7 +56,8 @@
       ],
       "unlocks": "The user's entire Dropbox",
       "consequence": "Also chosen at creation. Required for extensions. Expect the production reviewer to ask why app folder access is not enough.",
-      "tier": 2
+      "tier": 2,
+      "gate": "soft-cap"
     },
     {
       "band": "Team scopes",
@@ -66,7 +68,8 @@
       ],
       "unlocks": "Business API access at the team level",
       "consequence": "The resulting token belongs to the team rather than the authorizing administrator. Generating a token is disabled unless you are a team admin.",
-      "tier": 2
+      "tier": 3,
+      "gate": "per-customer-admin"
     }
   ],
   "steps": [

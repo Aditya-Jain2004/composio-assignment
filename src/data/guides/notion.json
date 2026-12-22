@@ -43,7 +43,8 @@
       ],
       "unlocks": "Read pages and databases the user shared",
       "consequence": "Easiest for a workspace admin to approve. Notion's own advice: the fewer capabilities you request, the more likely a workspace admin will be able to install your connection.",
-      "tier": 1
+      "tier": 1,
+      "gate": "none"
     },
     {
       "band": "Read and write content",
@@ -54,7 +55,8 @@
       ],
       "unlocks": "Create and edit pages",
       "consequence": "No review. The standard set for an agent that writes back.",
-      "tier": 1
+      "tier": 1,
+      "gate": "none"
     },
     {
       "band": "User information with emails",
@@ -63,7 +65,8 @@
       ],
       "unlocks": "List all users, retrieve a user, including email",
       "consequence": "No review, but it is the capability admins question most. Request 'without email addresses' unless you genuinely need to match identities.",
-      "tier": 2
+      "tier": 2,
+      "gate": "none"
     },
     {
       "band": "Agent editing",
@@ -72,7 +75,8 @@
       ],
       "unlocks": "Modify Notion agents",
       "consequence": "A public connection can request it only if it is installed in a single workspace, which effectively rules it out for a distributed integration.",
-      "tier": 3
+      "tier": 3,
+      "gate": "distribution-limited"
     }
   ],
   "steps": [

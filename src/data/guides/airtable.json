@@ -44,7 +44,8 @@
       ],
       "unlocks": "Records and schema in bases the user granted",
       "consequence": "Available to all users. No review.",
-      "tier": 1
+      "tier": 1,
+      "gate": "none"
     },
     {
       "band": "Workspace and webhooks",
@@ -55,7 +56,8 @@
       ],
       "unlocks": "Base listing, webhooks, the user's email",
       "consequence": "Available to all users.",
-      "tier": 1
+      "tier": 1,
+      "gate": "none"
     },
     {
       "band": "Enterprise only",
@@ -66,7 +68,8 @@
       ],
       "unlocks": "Workspace management and enterprise directory",
       "consequence": "Only works on Enterprise accounts. A user cannot grant your integration permissions they themselves do not have.",
-      "tier": 2
+      "tier": 3,
+      "gate": "plan-gate"
     },
     {
       "band": "Enterprise admin only",
@@ -77,7 +80,8 @@
       ],
       "unlocks": "SCIM, audit logs, account administration",
       "consequence": "Enterprise admin accounts only.",
-      "tier": 3
+      "tier": 3,
+      "gate": "plan-gate"
     }
   ],
   "steps": [

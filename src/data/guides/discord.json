@@ -45,7 +45,8 @@
       ],
       "unlocks": "Who the user is and which servers they are in",
       "consequence": "No approval note in Discord's scope table.",
-      "tier": 1
+      "tier": 1,
+      "gate": "none"
     },
     {
       "band": "Bot install",
@@ -55,7 +56,8 @@
       ],
       "unlocks": "Adds the bot to a server the user has rights in",
       "consequence": "No approval while under 100 servers. applications.commands is included by default with the bot scope.",
-      "tier": 1
+      "tier": 1,
+      "gate": "none"
     },
     {
       "band": "Privileged intents",
@@ -66,7 +68,8 @@
       ],
       "unlocks": "Reading message content, member lists, presence",
       "consequence": "These are gateway intents rather than OAuth scopes. Toggle in the portal under 10,000 users; above that, review is required for continued access, re-applied annually. Passing an unapproved privileged intent closes the connection with close code 4014.",
-      "tier": 3
+      "tier": 3,
+      "gate": "soft-cap"
     },
     {
       "band": "Partner-only scopes",
@@ -79,7 +82,8 @@
       ],
       "unlocks": "Direct message channels, premium status, RPC and voice",
       "consequence": "Discord's table marks these as only available to approved partners. You inquire through a Discord account representative.",
-      "tier": 4
+      "tier": 4,
+      "gate": "review-discretionary"
     }
   ],
   "steps": [

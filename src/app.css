@@ -185,6 +185,19 @@ input[type="search"] { min-width: 210px; }
 .pill.gen { color: var(--accent); background: var(--accent-soft); border-color: var(--accent); }
 .pill.t1, .pill.t2, .pill.t3, .pill.t4 { color: var(--muted); background: var(--surface-2); border-color: var(--line); }
 
+/* A scope rung's badge says what gates that band, which is not always a review.
+   Colour follows the kind of obstacle, not its size. */
+.pill[class*="g-"] { color: var(--muted); background: var(--surface-2); border-color: var(--line); }
+.pill.g-none { color: var(--open); background: var(--open-bg); border-color: var(--open); }
+.pill.g-rate-limited { color: var(--capped); background: var(--capped-bg); border-color: var(--capped); }
+.pill.g-soft-cap { color: var(--capped); background: var(--capped-bg); border-color: var(--capped); }
+.pill.g-paid-plan { color: var(--capped); background: var(--capped-bg); border-color: var(--capped); }
+.pill.g-plan-gate { color: var(--percust); background: var(--percust-bg); border-color: var(--percust); }
+.pill.g-per-customer-admin { color: var(--percust); background: var(--percust-bg); border-color: var(--percust); }
+.pill.g-platform-review { color: var(--timed); background: var(--timed-bg); border-color: var(--timed); }
+.pill.g-review-discretionary { color: var(--untimed); background: var(--untimed-bg); border-color: var(--untimed); }
+.pill.g-third-party-audit { color: var(--untimed); background: var(--untimed-bg); border-color: var(--untimed); }
+
 /* ---------- plan bar ---------- */
 .planbar {
   position: sticky; bottom: 0; z-index: 15; margin-top: 18px;
@@ -221,6 +234,10 @@ input[type="search"] { min-width: 210px; }
 .grp li .nm a { color: var(--text); text-decoration: none; }
 .grp li .nm a:hover { text-decoration: underline; text-decoration-color: var(--accent); }
 .grp li .nm .trig { display: block; font-family: var(--font-mono); font-size: 10.5px; color: var(--untimed); margin-top: 3px; }
+.picker .out code { margin-right: 6px; }
+.grp.esc li { align-items: start; }
+.grp.esc li .dt { line-height: 1.6; }
+.grp.esc li .dt .pill { margin-right: 6px; vertical-align: 1px; }
 .grp li .dt { font-size: 13.5px; color: var(--muted); }
 
 .counterfact { background: var(--agent-bg); border: 1px solid var(--agent); border-radius: var(--r); padding: 15px 17px; margin-bottom: 26px; font-size: 14.5px; }
@@ -265,6 +282,8 @@ input[type="search"] { min-width: 210px; }
 
 .managed-note { background: var(--agent-bg); border: 1px solid var(--agent); border-radius: var(--r); padding: 13px 16px; margin-bottom: 24px; font-size: 14px; }
 .managed-note .lab { font-weight: 600; color: var(--agent); display: block; margin-bottom: 3px; }
+.managed-note .why-own { display: block; margin-top: 11px; padding-top: 11px; border-top: 1px solid var(--agent); color: var(--muted); font-size: 13px; line-height: 1.62; }
+.managed-note .why-own b { color: var(--text); }
 
 section.block { margin-bottom: 32px; scroll-margin-top: 78px; }
 section.block > h2 {
@@ -367,8 +386,12 @@ ul.plain li { margin-bottom: 7px; }
 .stage.wait .t { color: var(--faint); font-weight: 400; }
 .stage .d { font-size: 12.5px; color: var(--muted); margin-top: 2px; white-space: pre-wrap; }
 
-.notice { border: 1px solid var(--capped); background: var(--capped-bg); padding: 13px 16px; border-radius: var(--r); font-size: 14px; margin: 20px 0; }
+.notice { border: 1px solid var(--capped); background: var(--capped-bg); padding: 13px 16px; border-radius: var(--r); font-size: 14px; margin: 20px 0; line-height: 1.65; }
 .notice b { color: var(--capped); }
+.notice.wait { border-color: var(--line); background: var(--surface-2); color: var(--muted); }
+.notice.wait b { color: var(--muted); }
+.notice.ok { border-color: var(--open); background: var(--open-bg); }
+.notice.ok b { color: var(--open); }
 .notice a { color: inherit; word-break: break-all; }
 .draft-banner { border: 1px solid var(--timed); background: var(--timed-bg); padding: 13px 16px; border-radius: var(--r); font-size: 14px; margin-bottom: 20px; }
 .draft-banner b { color: var(--timed); }

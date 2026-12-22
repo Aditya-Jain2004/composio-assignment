@@ -45,7 +45,8 @@
       ],
       "unlocks": "Who the user is",
       "consequence": "User consent. The app registration is assigned User.Read automatically.",
-      "tier": 1
+      "tier": 1,
+      "gate": "none"
     },
     {
       "band": "Own-mailbox delegated",
@@ -57,7 +58,8 @@
       ],
       "unlocks": "The signed-in user's own mail, calendar and files",
       "consequence": "Admin consent not required for these delegated permissions, so an individual user can grant them, unless their tenant has disabled user consent entirely.",
-      "tier": 2
+      "tier": 2,
+      "gate": "none"
     },
     {
       "band": "Tenant-wide delegated or any application permission",
@@ -69,7 +71,8 @@
       ],
       "unlocks": "Data across the whole tenant",
       "consequence": "Admin consent required. Microsoft states that app-only permissions always require a tenant administrator's consent, and certain delegated permissions do too. An ordinary user who tries receives an error.",
-      "tier": 4
+      "tier": 3,
+      "gate": "per-customer-admin"
     }
   ],
   "steps": [
@@ -212,6 +215,7 @@
   "runway": {
     "class": "per-customer",
     "detail": "There is no Microsoft review to pass. Every delegated permission marked as needing admin consent, and every application permission, requires each customer's own tenant administrator to approve. No work on your side removes this.",
-    "trigger": "Each enterprise customer separately"
+    "trigger": "each enterprise customer separately",
+    "trigger_kind": "condition"
   }
 }

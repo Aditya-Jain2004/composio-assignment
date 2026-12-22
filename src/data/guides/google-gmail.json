@@ -13,7 +13,7 @@
   "verdict": "Google is the provider where the scope you pick decides whether setup takes an afternoon or a quarter. Non-sensitive scopes need no verification at all. Sensitive scopes need verification and a demo video, stated at up to 10 days. Restricted scopes, which is where most of Gmail and full Drive access sits, additionally require a CASA security assessment by a Google-approved third-party assessor, repeated at least every 12 months. Until you are verified, your app has a lifetime cap of 100 users that can never be reset.",
   "headline": {
     "to_test_connection": "1 hour",
-    "to_public_launch": "2 to 3 days non-sensitive, ~2 weeks sensitive, several weeks plus audit restricted",
+    "to_public_launch": "2 to 3 days non-sensitive, up to 10 days sensitive, several weeks plus an audit for restricted",
     "cost": "$0 non-sensitive, paid assessor for restricted",
     "review": "Verification plus annual audit"
   },
@@ -46,7 +46,8 @@
       ],
       "unlocks": "Sign-in and basic identity",
       "consequence": "Google's FAQ: if an app uses only non-sensitive scopes, verification is not mandatory. Apps requesting only these three are also exempt from the 7-day test-user token expiry.",
-      "tier": 1
+      "tier": 1,
+      "gate": "none"
     },
     {
       "band": "Per-file Drive",
@@ -55,7 +56,8 @@
       ],
       "unlocks": "See, edit, create and delete only the specific Drive files the user opens with your app",
       "consequence": "Widely used specifically to avoid verification, because the user picks each file. Google's docs do not state its category on the pages we read, so confirm it on the Data Access screen in the Console, which shows the category when you add a scope.",
-      "tier": 1
+      "tier": 1,
+      "gate": "none"
     },
     {
       "band": "Sensitive",
@@ -66,7 +68,8 @@
       ],
       "unlocks": "Read and write calendar events, contacts",
       "consequence": "Verification required. Google names reading events stored in Google Calendar as an example of a sensitive scope. Adds a per-scope justification explaining why a narrower scope is not sufficient, plus the demo video. Stated at up to 10 days.",
-      "tier": 3
+      "tier": 3,
+      "gate": "platform-review"
     },
     {
       "band": "Restricted",
@@ -78,7 +81,8 @@
       ],
       "unlocks": "Full mailbox or full Drive access",
       "consequence": "Verification plus a CASA security assessment by an independent Google-approved assessor, at assurance level AL1 or AL2, revalidated at least every 12 months after the Letter of Assessment approval date. This is the expensive path.",
-      "tier": 4
+      "tier": 4,
+      "gate": "third-party-audit"
     }
   ],
   "steps": [

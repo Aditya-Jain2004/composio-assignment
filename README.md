@@ -108,13 +108,14 @@ counterfactual that no provider's own documentation can: how many of your apps C
 and specifically whether the one blocking you is managed. If it is, your longest wait disappears
 entirely. If it is not, that wait is yours to serve, and the planner says so rather than burying it.
 
-## The 13 providers in the library
+## The 15 providers in the library
 
 Chosen for contrast rather than popularity, so that every gate type and every tier is represented.
 
 | Provider | Tier | What gates you |
 | --- | --- | --- |
 | Airtable | T1 | Nothing, but you need TOS, privacy and support URLs first |
+| GitHub | T1 | Nothing from GitHub. Each customer's org blocks OAuth apps by default |
 | Atlassian (Jira, Confluence) | T1 | Nothing. Shared link works, with an unreviewed warning |
 | Linear | T1 | Nothing |
 | Notion | T1 | Nothing. The page picker is the real design problem |
@@ -122,14 +123,31 @@ Chosen for contrast rather than popularity, so that every gate type and every ti
 | Dropbox | T2 | 50 linked users starts a two-week clock, 500 is the ceiling |
 | HubSpot | T2 | A warning banner the user must accept by typing "I accept the risk" |
 | Slack | T2 | Unlisted apps throttled; Marketplace needs 10 workspaces first |
+| Xero | T2 | A price list: 5 connections free, 50 for $35 AUD a month, certification at 1,000 |
 | Microsoft 365 (Outlook, Graph) | T3 | Each customer's tenant admin, forever |
 | Shopify | T3 | Review, including for unlisted apps |
 | Zoom | T3 | Review before any external account can install |
 | Google (Gmail, Drive, Calendar) | T4 | Verification, then CASA assessment, annually |
 | Intuit QuickBooks Online | T4 | No production credentials until a questionnaire is approved |
 
-GitHub, the canonical T1 example, is researched but its guide file is not in this build. See
-*Known gaps* below.
+Thirteen of the fifteen have a Composio-managed OAuth app, which looks like the wrong sample until you
+notice it is the answer the guides exist to give. For a managed provider the correct recommendation is
+usually **do not register your own**, and a developer only reaches that conclusion by reading what
+registering would have cost: the cap, the review, the audit, the annual renewal. A guide that ends in
+"do not do this" is still the guide that saved the week.
+
+That leaves exactly three reasons to register your own anyway, and they are the same three on every
+provider. **Branding**, because the consent screen names the app the user is trusting and on a managed
+app that name is not yours. **Scopes**, because you can only request what the managed app requests.
+**Quota**, because rate limits and user caps attach to the OAuth app, so a shared app is a shared
+ceiling with a blast radius you do not control. Every managed guide states those three in place, next
+to the managed banner, so the comparison is on the page rather than in the reader's head.
+
+**Shopify and Xero are the other case**, and they are what the roughly 930 non-managed toolkits look
+like. Shopify has no managed app and an unpublished review. Xero has no managed app and no review at
+all for the scopes most agents need: just a price list, an annual security self-assessment above a
+thousand connections, and a limit that belongs to the customer rather than to you, since each Xero
+organisation can connect at most five uncertified apps.
 
 ## The live generation flow
 
@@ -150,6 +168,23 @@ Submit any app name or URL on the **Generate a guide** tab. The agent runs four 
 Generated guides are banner-marked as unverified agent drafts and default to the lowest confidence
 level. This is deliberate. A guide that looks as authoritative as the researched ones but is not would
 be worse than no guide at all, and the reviewer should be able to tell them apart at a glance.
+
+### Seeing it run
+
+Live generation needs a model, and a model needs either the claude.ai runtime or a server holding an
+API key. The GitHub Pages link above has neither, so the Generate tab there says so immediately,
+disables the button, and points here. Two ways to see the flow actually run:
+
+- **Recording of one live run:** _<!-- RECORDING -->(link to be added)_. A single unfamiliar app,
+  submitted and researched end to end, with the four stages and the evidence panel visible. This is
+  the one to watch if you cannot open the claude.ai copy.
+- **The claude.ai copy**, which is the same build with the artifact runtime behind it:
+  <https://claude.ai/artifact/TkdY1dJZSVYQH5SPB47ULp>. It is private unless its owner has shared it
+  with you.
+
+Reviewers are welcome to submit an app the library has never seen; that is what the tab is for. What
+it cannot do is sign in anywhere or open a developer portal, so every generated guide is labelled an
+unverified draft and the second pass writes the evidence panel.
 
 ## Running it
 
@@ -176,13 +211,14 @@ rather than an API key of its own.
 npm test
 ```
 
-Eighteen tests over `src/lib/guide-schema.js`, which is the one place untrusted input lands. A
+Twenty-four tests over `src/lib/guide-schema.js`, which is the one place untrusted input lands. A
 reviewer can type any app name into the generator, so model output reaches the renderer directly; the
 renderer is defensive about text but not about shape. The tests feed it strings where arrays belong,
 invented tier numbers, `javascript:` URLs and flattened objects, and check that it repairs rather than
 throws, that non-https URLs never survive, and that a stated "not stated" is never read as a published
 turnaround. The same file validates the curated library at build time, so both are held to one
-standard.
+standard, including the newer parts of the vocabulary: each scope band's own gate, and whether a
+runway trigger reads as a ceiling, a condition or a wait.
 
 ### Deploying
 
@@ -225,6 +261,9 @@ src/app.js                router, rendering, Markdown export
 src/agent.js              the three-pass live generation pipeline
 src/data/guides/*.json    one file per provider, the source of truth
 src/data/managed-auth.json  snapshot of Composio's 159 managed toolkits
+src/lib/guide-schema.js   one definition of a valid guide, shared by build, agent and tests
+api/generate.js           serverless Messages API backend, used off claude.ai
+test/guide-schema.test.js the 24 tests
 build.mjs                 validate and bundle into dist/
 docs/VERIFICATION.md      what was checked, what was corrected, what failed
 dist/                     generated, this is what gets deployed
@@ -265,9 +304,10 @@ scope selection and redirect URI configuration can be prepared for you, and the 
 
 ## Limitations
 
-- **13 guides, not 100.** The brief asked for a demonstration rather than the full library. The schema,
+- **15 guides, not 100.** The brief asked for a demonstration rather than the full library. The schema,
   the validator and the renderer are built for 100; the constraint is research time per provider, which
-  ran about twenty minutes each when done properly.
+  ran about twenty minutes each when done properly, and longer for the two whose documentation only
+  renders with JavaScript.
 - **Generated guides are not persisted server-side.** They are saved in the viewer's `localStorage` and
   can be copied out as Markdown. I chose this over the artifact database because database reads require
   the viewer to be signed in and exclude outside viewers with a link, which would have broken sharing
@@ -286,9 +326,16 @@ scope selection and redirect URI configuration can be prepared for you, and the 
 
 ## Known gaps
 
-The GitHub guide was researched in full but its data file is not in this build: the write was refused by
-an automated safety classifier during authoring and I did not work around the refusal. The research
-behind it is summarised in `docs/VERIFICATION.md`, and the file can be added with one `node build.mjs`.
+**Salesforce has no guide**, deliberately. Its developer documentation returned HTTP 403 to every
+automated fetch, and a guide written from memory would have looked exactly as authoritative as the
+fourteen that were read from source. An absent guide is the honest output of a failed fetch.
+
+**Nothing here was tested against a live provider portal.** No OAuth app was registered, no plan was
+bought, no review was submitted and no approval was waited out. Every figure is the provider's published
+claim, read on the provider's own page on 22 December 2026, and each guide's evidence panel says which
+claims could not be confirmed even on paper. Several of the sharpest numbers in the library, notably
+Google's unresettable 100-user lifetime cap and Xero's five-uncertified-apps-per-organisation limit, are
+documented in places a developer would only find after being bitten by them.
 
 ## Credentials
 

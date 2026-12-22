@@ -125,11 +125,12 @@ Never invent a URL. Never invent a number of days or a price.
   "category": "one of: Developer tools, Productivity, Communication, CRM, Commerce, Storage, Finance, Marketing, Support, Other",
   "supports_oauth": true,
   "tier": 1,
-  "gate": "none | soft-cap | platform-review | third-party-audit | per-customer-admin",
+  "gate": "none | soft-cap | paid-plan | platform-review | third-party-audit | per-customer-admin",
   "runway": {
     "class": "open | capped | per-customer | review-timed | review-untimed",
     "detail": "2 to 3 sentences on exactly what the wait is",
-    "trigger": "the number or event at which it stops working, or null"
+    "trigger": "the number or event at which it stops working, or null",
+    "trigger_kind": "ceiling | condition | wait"
   },
   "verdict": "3 to 5 sentences. Lead with the single thing that decides this provider's difficulty.",
   "headline": {
@@ -144,7 +145,8 @@ Never invent a URL. Never invent a number of days or a price.
   },
   "prereqs": ["..."],
   "scope_ladder": [
-    { "band": "...", "scopes": ["..."], "unlocks": "...", "consequence": "...", "tier": 1 }
+    { "band": "...", "scopes": ["..."], "unlocks": "...", "consequence": "...", "tier": 1,
+      "gate": "none | soft-cap | plan-gate | rate-limited | paid-plan | platform-review | review-discretionary | third-party-audit | per-customer-admin | distribution-limited" }
   ],
   "steps": [
     { "actor": "agent | you | provider", "title": "...", "detail": "...", "url": "https://...", "time": "..." }
@@ -175,10 +177,32 @@ Only use review-timed if you actually found a published figure. If the provider
 says nothing about how long review takes, it is review-untimed, however fast
 people report it being.
 
+"trigger_kind" says how the trigger reads in a sentence, so pick the one that
+is true rather than the one the class suggests:
+ceiling   = a number you stop at, e.g. "100 users, lifetime".
+condition = something that must be true of every install or every customer.
+wait      = time you serve.
+
+Each scope band gets its own "gate", because what gates one band is often not
+what gates the app, and calling everything a review is the most common error
+here. Use:
+rate-limited         = the scope works with no review, at a rate limit that may be too low to be useful.
+plan-gate            = no review; whether it works depends on the plan the CUSTOMER pays for.
+paid-plan            = no review; you pay the provider for a tier that includes it.
+review-discretionary = reviewed case by case, with the provider saying it is unlikely to approve without a strong justification.
+distribution-limited = no review to pass; the provider does not allow it for publicly distributed apps at all.
+platform-review      = a review that a normal app can actually pass.
+third-party-audit    = a review plus an independent security assessment.
+per-customer-admin   = each customer's own administrator decides.
+Do not label a scope "platform-review" or "third-party-audit" unless the
+provider actually runs one. If a scope merely works slowly, or merely needs the
+customer on a particular plan, say that instead.
+
 Rules you must follow:
 - "actor" is "you" for anything needing a human in a developer portal, "provider" for waiting on them, "agent" only for research or checks software can do.
 - Keep the two clocks separate. first_connection is you connecting your own account. public_launch is an arbitrary stranger connecting.
 - If the provider has no review at all, say so plainly rather than inventing one.
+- If the provider charges YOU for connections or API volume, that is "paid-plan", and the price belongs in "cost" and in "trigger".
 - Where documentation does not state a figure, write "Not stated" rather than estimating.
 `;
 

@@ -3,6 +3,7 @@
 // treated as untrusted: nothing from them is ever assigned to innerHTML.
 
 import { generateGuide, agentAvailable } from "./agent.js";
+import { triggerPhrase } from "./lib/guide-schema.js";
 
 const DRAFT_KEY = "oauth-runway-drafts-v1";
 const PLAN_KEY = "oauth-runway-plan-v1";
@@ -50,9 +51,27 @@ const TIERS = {
 const GATES = {
   "none": "No gate",
   "soft-cap": "User cap or warning",
+  "paid-plan": "The provider's own paid plan",
   "platform-review": "Provider review",
   "third-party-audit": "Security assessment",
   "per-customer-admin": "Each customer's admin"
+};
+
+// A scope band can be gated by something that does not gate the app. Labelling
+// a throttled scope "REVIEW" told readers to wait for an approval that does not
+// exist, and labelling a plan-gated scope "REVIEW" pointed them at the wrong
+// party entirely: the gate there is the customer's own subscription.
+const RUNG_GATES = {
+  "none": { label: "NO GATE", blurb: "Nothing stands in the way of requesting this." },
+  "soft-cap": { label: "CAPPED", blurb: "Works now, but a documented ceiling applies." },
+  "plan-gate": { label: "CUSTOMER'S PLAN", blurb: "No review. Whether this scope works depends on the plan the customer is paying for, and installs fail for accounts below it." },
+  "rate-limited": { label: "THROTTLED", blurb: "No review and no cap on who can connect. The scope works, at a rate limit that may be too low to be useful." },
+  "paid-plan": { label: "YOUR PAID PLAN", blurb: "No review. You pay the provider for the tier that includes this." },
+  "platform-review": { label: "REVIEW", blurb: "A review has to pass before users outside your own account can use this scope." },
+  "review-discretionary": { label: "REVIEW, AT DISCRETION", blurb: "Reviewed case by case, with the provider stating it is unlikely to approve this without a strong justification. There is no checklist that guarantees a pass." },
+  "third-party-audit": { label: "AUDIT", blurb: "A review plus an independent security assessment, usually with a cost and an annual renewal." },
+  "per-customer-admin": { label: "CUSTOMER'S ADMIN", blurb: "Each customer's own administrator decides, separately." },
+  "distribution-limited": { label: "NOT FOR PUBLIC APPS", blurb: "No review to pass. The provider restricts this to apps that are not publicly distributed, so a multi-customer integration cannot use it at all." }
 };
 
 let LIBRARY = [];
@@ -98,6 +117,14 @@ function runwayOf(g) {
 function pillRunway(g) {
   const c = runwayOf(g);
   return el("span", { class: "pill " + c, text: RUNWAY[c].label, title: RUNWAY[c].head });
+}
+
+// A rung's badge reads from its own gate where it has one, because the tier
+// scale alone cannot tell "throttled" from "reviewed" from "needs a paid plan".
+function pillRung(r) {
+  const g = r && r.gate && RUNG_GATES[r.gate];
+  if (g) return el("span", { class: "pill g-" + r.gate, text: g.label, title: g.blurb });
+  return pillTier(r && r.tier);
 }
 
 function pillTier(tier) {
@@ -326,7 +353,7 @@ function renderIndex(view) {
         ]),
         el("span", { class: "what" }, [
           el("b", { text: GATES[g.gate] || g.gate || "" }),
-          rw.trigger ? " \u00b7 stops at " + rw.trigger : ""
+          triggerPhrase(g) ? " \u00b7 " + triggerPhrase(g) : ""
         ]),
         el("span", { class: "clocks2" }, [
           el("i", { text: "first " }), (head.to_test_connection || "?"),
@@ -343,7 +370,7 @@ function renderIndex(view) {
         "Provider": g.name || g.slug,
         "Runway": RUNWAY[runwayOf(g)].label,
         "What gates you": GATES[g.gate] || g.gate || "",
-        "Stops at": (g.runway || {}).trigger || "",
+        "Runway trigger": triggerPhrase(g) || "",
         "To first connection": (g.headline || {}).to_test_connection || "",
         "To all users": (g.headline || {}).to_public_launch || "",
         "Composio managed": g.composio && g.composio.managed ? "yes" : "no",
@@ -391,6 +418,59 @@ const PLAN_VERDICT = {
     p: "At least one provider here blocks outside users until a review passes and publishes no turnaround for it. A long timeline can be planned around; an unpublished one cannot. Submit those first, on the day you start, and treat every date you give downstream as conditional until they clear."
   }
 };
+
+function isManaged(g) { return !!(g.composio && g.composio.managed); }
+function notManaged(g) { return !isManaged(g); }
+function names(list) { return list.map(function (g) { return g.name; }).join(", "); }
+function andNames(list) {
+  const n = list.map(function (g) { return g.name; });
+  if (n.length < 2) return n.join("");
+  return n.slice(0, -1).join(", ") + " and " + n[n.length - 1];
+}
+
+// The headline runway class answers "what happens at the scopes most people
+// start with". It is not the whole answer, because on several providers one
+// scope band is a different kind of problem altogether: Gmail read access on
+// your own Google app is an annual third-party security assessment, not a user
+// cap. The planner used to hide that, which made it wrong for exactly the
+// stacks it was built for.
+//
+// A rung is worth surfacing only when it is WORSE IN KIND than the headline,
+// so each rung gate maps to the runway class it would imply on its own. The
+// three review gates collapse to one level here: the timed/untimed distinction
+// is about the whole app, not about one scope band.
+const RUNG_IMPLIES = {
+  "none": 0,
+  "rate-limited": 1,
+  "soft-cap": 1,
+  "paid-plan": 1,
+  "plan-gate": 2,            // decided by each customer's own subscription
+  "per-customer-admin": 2,
+  "distribution-limited": 2,
+  "platform-review": 3,
+  "review-discretionary": 3,
+  "third-party-audit": 3
+};
+
+function rungOrder(r) {
+  if (r && r.gate && RUNG_IMPLIES[r.gate] !== undefined) return RUNG_IMPLIES[r.gate];
+  const t = Number((r && r.tier) || 1);
+  return t >= 3 ? 3 : t - 1;   // fall back to the tier for a guide with no rung gates
+}
+
+function scopeEscalations(picked) {
+  return picked.map(function (g) {
+    const rungs = (g.scope_ladder || []).filter(Boolean);
+    if (!rungs.length) return null;
+    let top = rungs[0];
+    rungs.forEach(function (r) {
+      if (rungOrder(r) > rungOrder(top) ||
+         (rungOrder(r) === rungOrder(top) && Number(r.tier || 1) > Number(top.tier || 1))) top = r;
+    });
+    if (rungOrder(top) <= RUNWAY[runwayOf(g)].order) return null;
+    return { g: g, rung: top };
+  }).filter(Boolean);
+}
 
 function renderPlan(view) {
   const wrap = el("section", { class: "plan" });
@@ -464,12 +544,36 @@ function renderPlan(view) {
     wrap.appendChild(el("div", { class: "counterfact" }, kids));
   }
 
+  // What the scopes would change. Placed before the breakdown because it can
+  // invalidate the breakdown: a stack that reads CAPPED at sign-in scopes can
+  // be an annual audit at mailbox scopes, and that is the same stack.
+  const esc = scopeEscalations(picked);
+  if (esc.length) {
+    wrap.appendChild(el("div", { class: "grp esc" }, [
+      el("h3", {}, ["What your scopes would change"]),
+      el("p", { class: "gd", text: "The runway above is read at the scopes most agents start with. On " + (esc.length === 1 ? "one of these providers" : "these providers") + " a higher scope band is a different kind of problem, not a bigger version of the same one. Check the ladder on each guide before you commit to a date." }),
+      el("ul", {}, esc.map(function (x) {
+        return el("li", {}, [
+          el("span", { class: "nm" }, [
+            el("a", { href: "#" + x.g.slug, text: x.g.name }),
+            el("span", { class: "trig", text: RUNWAY[runwayOf(x.g)].label + " at the usual scopes" })
+          ]),
+          el("span", { class: "dt" }, [
+            (x.rung.tier || x.rung.gate) ? pillRung(x.rung) : null,
+            el("b", { text: " " + (x.rung.band || "") + ": " }),
+            (x.rung.unlocks || "") + ". " + (x.rung.consequence || "")
+          ])
+        ]);
+      }))
+    ]));
+  }
+
   // Grouped breakdown, worst first, because that is the reading order that matters.
   const GROUP_COPY = {
     "review-untimed": "Start these on day one. You cannot shorten a queue whose length nobody publishes, so the only lever you have is submitting early.",
     "review-timed": "Published turnarounds. Count backwards from your launch date and submit with room to spare.",
     "per-customer": "No queue to join. This becomes an onboarding step for each customer, so document it for whoever runs your sales calls.",
-    "capped": "These work today. Write the trigger number into your metrics now, so you find out before your users do.",
+    "capped": "These work today. Put the trigger on a dashboard now, so you find out before your users do.",
     "open": "Register and move on. Nothing here needs permission."
   };
 
@@ -486,7 +590,7 @@ function renderPlan(view) {
         return el("li", {}, [
           el("span", { class: "nm" }, [
             el("a", { href: "#" + g.slug, text: g.name }),
-            (g.runway || {}).trigger ? el("span", { class: "trig", text: "stops at " + g.runway.trigger }) : null
+            triggerPhrase(g) ? el("span", { class: "trig", text: triggerPhrase(g) }) : null
           ]),
           el("span", { class: "dt", text: (g.runway || {}).detail || g.verdict || "" })
         ]);
@@ -494,37 +598,64 @@ function renderPlan(view) {
     ]));
   });
 
-  // Ordered plan. Sequenced by lead time, not by provider name.
+  // Ordered plan. Sequenced by lead time, not by provider name. Every step here
+  // names only the providers it actually applies to: an earlier version told
+  // you Composio covered Slack and then told you to go and register Slack.
   const orders = [];
-  if (byClass["review-untimed"].length) {
+  const untimedByo = byClass["review-untimed"].filter(notManaged);
+  const timedByo = byClass["review-timed"].filter(notManaged);
+  const quickByo = byClass["open"].concat(byClass["capped"]).filter(notManaged);
+  const cappedByo = byClass["capped"].filter(notManaged);
+  const cappedManaged = byClass["capped"].filter(isManaged);
+
+  if (untimedByo.length) {
     orders.push({
       when: "Today, before anything else",
-      h: "Submit " + byClass["review-untimed"].map(function (g) { return g.name; }).join(" and ") + " for review",
+      h: "Submit " + andNames(untimedByo) + " for review",
       p: "These publish no turnaround, so the elapsed time is entirely outside your control and the only thing you can influence is the start date. Submitting on day one costs you nothing and is the single highest-leverage action in this plan."
     });
   }
-  if (byClass["review-timed"].length) {
+  if (timedByo.length) {
     orders.push({
       when: "Today, in parallel",
-      h: "Submit " + byClass["review-timed"].map(function (g) { return g.name; }).join(" and "),
+      h: "Submit " + andNames(timedByo),
       p: "A published turnaround is still a turnaround. Submit alongside the untimed ones so the clocks overlap instead of running end to end."
     });
   }
-  const quick = byClass["open"].concat(byClass["capped"]);
-  if (quick.length) {
+  if (quickByo.length) {
     orders.push({
       when: "Today, an hour at most",
-      h: "Register " + quick.map(function (g) { return g.name; }).join(", "),
+      h: "Register " + names(quickByo),
       p: "Nothing here needs permission to start working, so get real connections running and build against them while the reviews sit in someone else's queue."
     });
   }
-  if (byClass["capped"].length) {
+  if (managed.length) {
+    orders.push({
+      when: "Today, nothing to register",
+      h: "Connect " + names(managed) + " through Composio's managed app",
+      p: "No developer account, no redirect URI, no review and no approval wait: Composio already owns a verified OAuth app for " +
+        (managed.length === 1 ? "this provider" : "these providers") +
+        ". You would only register your own if you need your own name on the consent screen, a scope Composio's app does not request, or a quota that is yours rather than shared. If that is you, treat " +
+        (managed.length === 1 ? "it" : "them") + " as belonging to the steps above instead."
+    });
+  }
+  if (cappedByo.length) {
     orders.push({
       when: "Before you scale",
-      h: "Instrument the ceilings",
-      p: byClass["capped"].map(function (g) {
-        return g.name + " stops at " + ((g.runway || {}).trigger || "a documented limit");
-      }).join(". ") + ". Each of these is a number you can watch, and each becomes an outage the day you pass it without noticing."
+      h: "Instrument the ceilings on your own apps",
+      p: cappedByo.map(function (g) {
+        return g.name + " " + (triggerPhrase(g) || "stops at a documented limit");
+      }).join(". ") + ". Each of these is something you can watch, and each becomes an outage the day you pass it without noticing."
+    });
+  }
+  if (cappedManaged.length) {
+    orders.push({
+      when: "Only if you leave the managed app",
+      h: "Ceilings you do not own yet: " + names(cappedManaged),
+      p: "These caps sit on the OAuth app, and on this stack that app is Composio's, already past the thresholds. " +
+        cappedManaged.map(function (g) {
+          return g.name + " " + (triggerPhrase(g) || "has a documented limit");
+        }).join(". ") + ". They become your problem on the day you register your own app, so price them into that decision rather than discovering them after it."
     });
   }
   if (byClass["per-customer"].length) {
@@ -550,7 +681,7 @@ function renderPlan(view) {
   const copy = el("button", { class: "btn btn-primary", text: "Copy this plan as Markdown" });
   copy.addEventListener("click", async function () {
     try {
-      await navigator.clipboard.writeText(planMarkdown(picked, worst, byClass, orders, managed));
+      await navigator.clipboard.writeText(planMarkdown(picked, worst, byClass, orders, managed, esc));
       copy.textContent = "Copied";
       setTimeout(function () { copy.textContent = "Copy this plan as Markdown"; }, 2000);
     } catch (e) { copy.textContent = "Your browser blocked the clipboard"; }
@@ -561,7 +692,7 @@ function renderPlan(view) {
   view.appendChild(wrap);
 }
 
-function planMarkdown(picked, worst, byClass, orders, managed) {
+function planMarkdown(picked, worst, byClass, orders, managed, esc) {
   const L = [];
   L.push("# Integration runway: " + picked.map(function (g) { return g.name; }).join(", "));
   L.push("");
@@ -574,15 +705,28 @@ function planMarkdown(picked, worst, byClass, orders, managed) {
       " (" + managed.map(function (g) { return g.name; }).join(", ") + "), which need no registration or approval from you.");
     L.push("");
   }
-  L.push("| Provider | Runway | What gates you | Stops at |");
-  L.push("| --- | --- | --- | --- |");
+  L.push("| Provider | Runway | What gates you | What that turns on | Composio |");
+  L.push("| --- | --- | --- | --- | --- |");
   RUNWAY_ORDER.slice().reverse().forEach(function (c) {
     byClass[c].forEach(function (g) {
       L.push("| " + g.name + " | " + RUNWAY[c].label + " | " + (GATES[g.gate] || g.gate || "") +
-        " | " + ((g.runway || {}).trigger || "no limit stated") + " |");
+        " | " + (triggerPhrase(g) || "nothing stated") +
+        " | " + (g.composio && g.composio.managed ? "managed" : "your own app") + " |");
     });
   });
   L.push("");
+  if (esc && esc.length) {
+    L.push("## What your scopes would change");
+    L.push("");
+    L.push("The runway above is read at the scopes most agents start with.");
+    L.push("");
+    esc.forEach(function (x) {
+      L.push("- **" + x.g.name + "** reads as " + RUNWAY[runwayOf(x.g)].label +
+        " at the usual scopes. At " + (x.rung.band || "the top band") + " (" + (x.rung.unlocks || "") + ") it is not: " +
+        (x.rung.consequence || ""));
+    });
+    L.push("");
+  }
   L.push("## What to do, in order");
   L.push("");
   orders.forEach(function (o, i) {
@@ -652,7 +796,7 @@ function renderGuide(view, g) {
   ]));
 
   if (g.composio) {
-    main.appendChild(el("div", { class: "managed-note" }, [
+    const mnote = el("div", { class: "managed-note" }, [
       el("span", {
         class: "lab",
         text: g.composio.managed
@@ -660,7 +804,17 @@ function renderGuide(view, g) {
           : "You need your own OAuth app here"
       }),
       el("span", { text: g.composio.note || "" })
-    ]));
+    ]);
+    // Most of this library is managed, so the obvious question is why the rest
+    // of the guide is worth reading at all. Three reasons, stated once, on
+    // every managed guide rather than buried in the method page.
+    if (g.composio.managed) {
+      mnote.appendChild(el("span", { class: "why-own" }, [
+        el("b", { text: "Why you might still register your own. " }),
+        "Three reasons, and only three. Branding: the consent screen names the app the user is trusting, and on a managed app that name is not yours. Scopes: you are limited to what the managed app requests, so anything outside that set needs your own. Quota: rate limits and user caps sit on the OAuth app, so a shared app means a shared ceiling and a blast radius you do not control. If none of those apply to you, the rest of this guide is a cost you can skip, and that is the useful answer."
+      ]));
+    }
+    main.appendChild(mnote);
   }
 
   // two clocks
@@ -726,7 +880,7 @@ function renderGuide(view, g) {
       });
       const r = rungs[worstIdx];
       out.appendChild(el("div", { class: "hd" }, [
-        r.tier ? pillTier(r.tier) : null,
+        (r.tier || r.gate) ? pillRung(r) : null,
         el("b", { text: r.band || "" })
       ]));
       out.appendChild(el("p", { text: r.consequence || "" }));
@@ -754,7 +908,7 @@ function renderGuide(view, g) {
       const node = el("div", { class: "rung" }, [
         el("div", { class: "band" }, [
           el("div", { text: r.band || "" }),
-          r.tier ? pillTier(r.tier) : null
+          (r.tier || r.gate) ? pillRung(r) : null
         ]),
         el("div", {}, [
           el("div", {}, (r.scopes || []).map(function (s) { return el("code", { text: s }); })),
@@ -922,7 +1076,8 @@ function toMarkdown(g) {
   if (g.composio) {
     L.push("## Do you need your own OAuth app?");
     L.push(g.composio.managed
-      ? "Composio provides a managed OAuth app for this provider. " + (g.composio.note || "")
+      ? "Composio provides a managed OAuth app for this provider. " + (g.composio.note || "") +
+        "\n\nYou would still register your own for one of three reasons: branding (the consent screen names the app, and that name is not yours), scopes (you are limited to what the managed app requests), or quota (rate limits and user caps sit on the OAuth app, so a shared app is a shared ceiling). If none apply, the rest of this guide is a cost you can skip."
       : "No Composio-managed OAuth app. " + (g.composio.note || ""));
     L.push("");
   }
@@ -941,7 +1096,9 @@ function toMarkdown(g) {
   if (g.scope_ladder && g.scope_ladder.length) {
     L.push("## Scope ladder");
     g.scope_ladder.forEach(function (r) {
-      L.push("### " + (r.band || "") + (r.tier ? " (" + (TIERS[r.tier] || {}).label + ")" : ""));
+      const rlab = (r.gate && RUNG_GATES[r.gate]) ? RUNG_GATES[r.gate].label
+        : (r.tier ? (TIERS[r.tier] || {}).label : "");
+      L.push("### " + (r.band || "") + (rlab ? " (" + rlab + ")" : ""));
       L.push("`" + (r.scopes || []).join("`, `") + "`");
       L.push("");
       L.push("Unlocks: " + (r.unlocks || ""));
@@ -1006,15 +1163,28 @@ function renderGenerate(view) {
   wrap.appendChild(el("p", { text: "Name an app or paste its website. An agent searches the web for that provider's OAuth documentation, works out what stands between you and real users, and drafts a guide in the same shape as the library ones. A second agent then tries to pull the draft apart. It takes about a minute." }));
 
   const input = el("input", { type: "text", id: "gen-input", placeholder: "Calendly, Intercom, Zendesk, monday.com, https://plaid.com", autocomplete: "off" });
-  const go = el("button", { class: "btn btn-primary", text: "Investigate" });
+  // Disabled until the backend probe answers. It used to render enabled and go
+  // dead a few seconds later, which is the worst order to learn this in.
+  const go = el("button", { class: "btn btn-primary", text: "Checking for a model", disabled: "disabled" });
   const form = el("form", { class: "genform" }, [input, go]);
   wrap.appendChild(form);
-  wrap.appendChild(el("p", { class: "genhint", text: "The agent can search the web but cannot open your developer portal or sign in anywhere. Everything it produces is labelled as an unverified draft." }));
+  const hint = el("p", { class: "genhint", text: "The agent can search the web but cannot open your developer portal or sign in anywhere. Everything it produces is labelled as an unverified draft." });
+  wrap.appendChild(hint);
+
+  // Stated before the controls, not after a failed click.
+  const avail = el("div", { class: "notice wait" }, [
+    el("b", { text: "Checking whether this copy of the page can reach a model. " }),
+    "The agent needs either the Claude runtime on claude.ai or a deployment holding an API key at /api/generate."
+  ]);
+  wrap.appendChild(avail);
 
   const ex = el("div", { class: "examples" });
-  ["Calendly", "Intercom", "Zendesk", "Asana", "Plaid", "Twilio", "Monday.com", "Xero"].forEach(function (name) {
+  ["Calendly", "Intercom", "Zendesk", "Asana", "Plaid", "Twilio", "Monday.com", "Pipedrive"].forEach(function (name) {
     const b = el("button", { type: "button", text: name });
-    b.addEventListener("click", function () { input.value = name; form.requestSubmit(); });
+    b.addEventListener("click", function () {
+      input.value = name;
+      if (!go.disabled) form.requestSubmit();
+    });
     ex.appendChild(b);
   });
   wrap.appendChild(ex);
@@ -1085,14 +1255,28 @@ function renderGenerate(view) {
   });
 
   agentAvailable().then(function (status) {
-    if (status.ok) return;
-    out.appendChild(el("div", { class: "notice" }, [
-      el("b", { text: "Live generation is not available in this view. " }),
-      status.reason,
-      " Every library guide still works here. To watch the agent research an app live, open the hosted copy on claude.ai: ",
-      el("a", { href: ARTIFACT_URL, rel: "noopener noreferrer", text: ARTIFACT_URL })
-    ]));
+    clear(avail);
+    if (status.ok) {
+      avail.className = "notice ok";
+      avail.appendChild(el("b", { text: "Live generation is available here. " }));
+      avail.appendChild(document.createTextNode("Research runs through " + (status.via || "a model backend") + "."));
+      go.disabled = false;
+      go.textContent = "Investigate";
+      return;
+    }
+    avail.className = "notice";
+    avail.appendChild(el("b", { text: "Live generation does not run on this host. " }));
+    avail.appendChild(document.createTextNode(status.reason + " "));
+    avail.appendChild(el("br"));
+    avail.appendChild(el("br"));
+    avail.appendChild(document.createTextNode(
+      "Nothing else is affected: all " + LIBRARY.filter(function (g) { return g.generated === "curated"; }).length +
+      " library guides are complete on this host, with their sources and evidence panels. The live flow runs on the claude.ai copy of this same build: "));
+    avail.appendChild(el("a", { href: ARTIFACT_URL, rel: "noopener noreferrer", text: ARTIFACT_URL }));
+    avail.appendChild(document.createTextNode(
+      " That copy is private unless its owner has shared it with you, and the repository's README links a recording of one live run for anyone who cannot open it."));
     go.disabled = true;
+    go.textContent = "Not available on this host";
   });
 }
 
@@ -1125,6 +1309,13 @@ function renderMethod(view) {
   ]));
 
   wrap.appendChild(el("section", { class: "block" }, [
+    el("h2", {}, ["Why most of this library is apps Composio already manages"]),
+    el("p", { style: "margin:0 0 12px", text: "Thirteen of these fifteen providers have a Composio-managed OAuth app, which looks like the wrong sample until you notice that it is the answer the guides exist to give. For a managed provider the correct recommendation is usually do not register your own, and a developer only learns that by reading what registering would have cost: the cap, the review, the audit, the annual renewal. A guide that ends in do not do this is still the guide that saved the week." }),
+    el("p", { style: "margin:0 0 12px", text: "That leaves exactly three reasons to register your own anyway, and they are the same three everywhere. Branding, because the consent screen names the app a user is trusting and on a managed app that name is not yours. Scopes, because you can only request what the managed app requests. Quota, because rate limits and user caps attach to the OAuth app, so a shared app means a shared ceiling. Each managed guide states those three in place, next to the managed banner, so the comparison is on the page rather than in your head." }),
+    el("p", { style: "margin:0", text: "Shopify and Xero are here as the other case. Shopify because it has no managed app and an unpublished review, and Xero because it has no managed app and no review at all, only a price list and a limit that belongs to your customer. Those two are what the other 930 toolkits look like." })
+  ]));
+
+  wrap.appendChild(el("section", { class: "block" }, [
     el("h2", {}, ["Two kinds of guide, labelled differently"]),
     el("p", { style: "margin:0 0 12px", text: "Library guides were researched by agents that fetched and read the provider's own documentation pages, with the facts quoted back and cross-checked. They carry an evidence panel listing what was read directly and what could not be confirmed." }),
     el("p", { style: "margin:0", text: "Generated guides are produced live in your browser by an agent with web search, then handed to a second agent whose instruction is to attack the draft rather than improve it. That second pass writes the evidence panel, not the first. Generated guides are banner-marked as unverified drafts and default to the lowest confidence level, because a guide that looks authoritative and is not is worse than no guide." })
@@ -1134,7 +1325,9 @@ function renderMethod(view) {
     el("h2", {}, ["What the research actually turned up"]),
     el("ul", { class: "plain" }, [
       el("li", { text: "Several of the most-cited documentation URLs for this topic are dead. Google's basic-verification page returns 404 and its publishing-status support article now serves a different page. HubSpot's two main OAuth URLs serve legacy content for a product that can no longer be created. Zoom's rate limits page returns 404." }),
-      el("li", { text: "Two providers could not be read by automated fetching at all: Intuit QuickBooks serves a 55-character JavaScript shell to any plain request, and Salesforce's developer docs returned 403. Intuit was read by opening it in a real browser, which produced the sharpest facts in the library. Salesforce has no guide rather than a guessed one." }),
+      el("li", { text: "Three providers could not be read by automated fetching at all. Intuit QuickBooks serves a 55-character JavaScript shell to any plain request, Xero returns its page title and nothing else, and Salesforce's developer docs returned 403. Intuit and Xero were read by opening them in a real browser, which produced the sharpest facts in the library. Salesforce has no guide rather than a guessed one." }),
+      el("li", { text: "On Xero the first limit you hit is not yours. Each Xero organisation can connect a maximum of five uncertified apps, so an uncertified integration is competing for a slot with every other uncertified tool the customer already runs. No provider in this library gates you on your own customer's inventory of other vendors, and nothing in Xero's setup flow mentions it." }),
+      el("li", { text: "Xero is also the only provider here where the gate is a published price rather than a queue: free to 5 connections, $35 AUD a month to 50, and $245 with certification attached at 1,000. Its own pages then disagree about whether the security assessment lands at 1,000 connections or at 10,000, which is recorded in that guide rather than resolved." }),
       el("li", { text: "The common belief that an unlisted app skips review is false on Shopify, where the documentation states that both listed and unlisted public apps are reviewed." }),
       el("li", { text: "Slack's real constraint is not review. Public distribution needs no approval, but unlisted apps are rate limited to one history call per minute, and you cannot submit to the Marketplace until ten workspaces already use the app." }),
       el("li", { text: "The hardest numbers are the ones nobody puts on the setup page: Dropbox freezes new links two weeks after your fiftieth user, Google's 100-user cap is for the lifetime of the project and cannot be reset, and Intuit withholds production credentials until a compliance questionnaire is approved." })

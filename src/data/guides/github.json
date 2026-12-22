@@ -1,0 +1,231 @@
+{
+  "slug": "github",
+  "name": "GitHub",
+  "website": "https://docs.github.com",
+  "category": "Developer tools",
+  "composio": {
+    "toolkit": "GITHUB",
+    "managed": true,
+    "note": "GitHub is in Composio's managed OAuth directory. It is also the provider where registering your own costs least, since there is no review to pass, so this is the clearest case for weighing the three reasons below on their merits rather than on effort."
+  },
+  "tier": 1,
+  "gate": "none",
+  "verdict": "GitHub is the cleanest T1 in this library: registration ends at a button, and no review, verification or approval stands between that button and an arbitrary GitHub user authorizing your app. The friction is entirely on the user's side, and it is real. Third-party OAuth app access restrictions are enabled by default for every newly created organization, so an enterprise user connects successfully, sees nothing, and blames you. GitHub Apps are not subject to organization application policies, which is why GitHub's own documentation says they are generally preferred.",
+  "headline": {
+    "to_test_connection": "15 min",
+    "to_public_launch": "Same day",
+    "cost": "$0",
+    "review": "None"
+  },
+  "time": {
+    "first_connection": {
+      "value": "10 to 20 minutes",
+      "basis": "docs",
+      "note": "Application name, Homepage URL and Authorization callback URL are the only required fields. Description, device flow and token expiry are optional. Registration ends at Register application, with nothing submitted to anyone."
+    },
+    "public_launch": {
+      "value": "Same day. There is no review and no user cap.",
+      "basis": "docs",
+      "note": "Read as a consistent absence across seven GitHub documentation pages rather than as an explicit statement that no review exists. Nothing in registration, authorization, scopes or rate limits describes an approval step, and Marketplace verification is tied to paid listings rather than to users connecting."
+    }
+  },
+  "prereqs": [
+    "A GitHub account. An organisation-owned app is worth preferring over a personal one, because ownership cannot be transferred as easily later.",
+    "An Authorization callback URL. Up to 10 may be registered per app.",
+    "A homepage URL. Nothing is checked against it at registration.",
+    "Nothing else. No privacy policy, no terms of service, no support contact and no demo video are required to let arbitrary users connect."
+  ],
+  "scope_ladder": [
+    {
+      "band": "Identity",
+      "scopes": [
+        "read:user",
+        "user:email"
+      ],
+      "unlocks": "Who the user is, and their verified email",
+      "consequence": "No repository access at all. The smallest useful request, and the easiest for an organisation owner to approve when they are asked to.",
+      "tier": 1,
+      "gate": "none"
+    },
+    {
+      "band": "Public repositories",
+      "scopes": [
+        "public_repo"
+      ],
+      "unlocks": "Read and write on public repositories",
+      "consequence": "No review and no approval. It does not reach private repositories, which is usually the whole point of choosing it over repo.",
+      "tier": 1,
+      "gate": "none"
+    },
+    {
+      "band": "Private repositories",
+      "scopes": [
+        "repo"
+      ],
+      "unlocks": "Full read and write on every repository the user can reach",
+      "consequence": "No review, and that is the problem rather than the relief. On an OAuth app repo is all or nothing: it cannot be narrowed to one repository, and it is the scope an organisation owner points at when refusing a request. A GitHub App can be installed on selected repositories; an OAuth app cannot.",
+      "tier": 2,
+      "gate": "none"
+    },
+    {
+      "band": "Organisation administration",
+      "scopes": [
+        "admin:org",
+        "delete_repo"
+      ],
+      "unlocks": "Managing the organisation itself",
+      "consequence": "Still no review by GitHub, but an organisation owner has to approve the app and hold those rights themselves. Requesting these makes the approval conversation materially harder for no benefit to most agents.",
+      "tier": 2,
+      "gate": "per-customer-admin"
+    }
+  ],
+  "steps": [
+    {
+      "actor": "agent",
+      "title": "Decide between a GitHub App and an OAuth app before you register anything",
+      "detail": "GitHub's own documentation says GitHub Apps are generally preferred, and for a distributed product the reason that matters is distribution rather than style: GitHub Apps are not subject to organization application policies, while OAuth apps are restricted by default in every newly created organization. If your users are companies, that single difference decides more than the scope list does.",
+      "url": "https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/differences-between-github-apps-and-oauth-apps",
+      "time": "20 min"
+    },
+    {
+      "actor": "you",
+      "title": "Register the app",
+      "detail": "Application name, Homepage URL and Authorization callback URL are required; description, device flow and token expiry are optional. You may register up to 10 callback URLs per app and up to 100 OAuth apps per account. The last step is Register application, and nothing is submitted for review.",
+      "url": "https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/creating-an-oauth-app",
+      "time": "15 min"
+    },
+    {
+      "actor": "you",
+      "title": "Enable token expiry now, because from 5 January 2027 it is not optional",
+      "detail": "From 5 January 2027, newly registered GitHub Apps and OAuth apps on GitHub.com support only expiring user access tokens, and expiry cannot be disabled at registration. Build the refresh path at the start rather than inheriting it as a migration.",
+      "url": "https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/authorizing-oauth-apps",
+      "time": "Same day"
+    },
+    {
+      "actor": "you",
+      "title": "Ship to real users",
+      "detail": "There is nothing between here and arbitrary users authorizing your app. No verification, no listing, no cap on how many people connect, and no warning screen of the kind Google, HubSpot and Atlassian show.",
+      "url": "https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/authorizing-oauth-apps",
+      "time": "Immediate"
+    },
+    {
+      "actor": "provider",
+      "title": "Each organisation's owner, separately and on their own schedule",
+      "detail": "Third-party OAuth app access restrictions are enabled by default for every newly created organization. A user inside one authorizes your app, the flow succeeds, and the token returns nothing belonging to the organisation until an owner approves the app for it. There is no central queue and no action you can take on your side; it is an approval conversation per customer, repeated for every organisation you sell into.",
+      "url": "https://docs.github.com/en/organizations/managing-oauth-access-to-your-organizations-data/about-oauth-app-access-restrictions",
+      "time": "Per customer, no timeline"
+    },
+    {
+      "actor": "you",
+      "title": "Only if you intend to sell: a paid Marketplace listing",
+      "detail": "A paid listing requires a verified publisher organization and, for an OAuth app, at least 200 users. This is a commercial step and has nothing to do with whether users can connect. Do not read Marketplace verification as an approval gate on access, because it is not one.",
+      "url": "https://docs.github.com/en/apps/publishing-apps-to-github-marketplace/github-marketplace-overview/requirements-for-listing-an-app",
+      "time": "Optional, after 200 users"
+    }
+  ],
+  "blockers": [
+    {
+      "symptom": "The connection succeeds, and the user sees none of their organisation's repositories.",
+      "cause": "That organisation has third-party OAuth app access restrictions enabled, which is the default for every newly created organization. The authorization worked; the token simply returns no organisation-owned data.",
+      "fix": "The user has to ask an organisation owner to approve your app for that organisation. Detect the empty result and say so in your own UI, with the approval link, rather than letting it look like your bug. If this is happening often, the structural fix is a GitHub App, which is not subject to organization application policies."
+    },
+    {
+      "symptom": "Users are sent back through authorization again and again.",
+      "cause": "GitHub requires re-authorization after ten sign-ins by one user within an hour.",
+      "fix": "Persist the token and reuse it instead of restarting the OAuth flow on each session. This usually surfaces during development, where repeated manual testing hits the limit quickly."
+    },
+    {
+      "symptom": "Tokens stop working after eight hours on a newly registered app.",
+      "cause": "User access tokens expire after 8 hours when token expiry is enabled, which it is by default for new apps and mandatory from 5 January 2027.",
+      "fix": "Refresh with the refresh token, which lasts 6 months if unused. Refresh tokens are single use: every refresh issues a new one, so persist it before you use the new access token."
+    },
+    {
+      "symptom": "429s at a scale you did not expect.",
+      "cause": "5,000 requests per hour per user access token, and separately 2,000 access token requests per hour per OAuth app.",
+      "fix": "The per-app limit on token requests is the one that catches products at scale, because it is about sign-ins rather than API calls. Cache tokens aggressively and do not re-exchange on every request."
+    }
+  ],
+  "ship_today": {
+    "strategy": "Register and ship the same day. There is genuinely nothing to apply for, which makes GitHub the right provider to build your OAuth plumbing against first: whatever breaks will be your bug rather than someone's review queue. The only thing that will stop a customer is their organisation's policy, and that is a conversation, not a wait.",
+    "ceiling": "No cap on how many users can connect. Every organisation with OAuth app access restrictions enabled is a separate approval, and those restrictions are on by default."
+  },
+  "watch_out": [
+    "From 5 January 2027 newly registered apps on GitHub.com get expiring user access tokens and the expiry cannot be disabled at registration, so write the refresh path now rather than meeting it as a deadline.",
+    "repo is all or nothing on an OAuth app. It cannot be scoped to a single repository, and it is the single most common reason an organisation owner refuses approval. A GitHub App can be installed on selected repositories.",
+    "Marketplace verification is about selling, not about connecting. Reading it as an approval gate leads people to plan for a review that does not apply to them.",
+    "Organisation owners can revoke approval for an app at any time, and revocation applies to everyone in the organisation at once.",
+    "Up to 10 callback URLs per app and up to 100 OAuth apps per account. Both are generous, and both are easy to forget when you are spinning up per-environment apps."
+  ],
+  "tokens": {
+    "access": "8 hours, for apps with token expiry enabled.",
+    "refresh": "6 months if unused.",
+    "rotation": "Single use. Each refresh issues a new refresh token, and the previous one stops working, so persist the new one before using the new access token."
+  },
+  "rate_limits": "5,000 requests per hour per user access token, and 2,000 access token requests per hour per OAuth app. Re-authorization is required after ten sign-ins by one user within an hour.",
+  "sources": [
+    {
+      "url": "https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/creating-an-oauth-app",
+      "title": "Creating an OAuth app",
+      "kind": "official",
+      "read": "2026-12-22"
+    },
+    {
+      "url": "https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/scopes-for-oauth-apps",
+      "title": "Scopes for OAuth apps",
+      "kind": "official",
+      "read": "2026-12-22"
+    },
+    {
+      "url": "https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/authorizing-oauth-apps",
+      "title": "Authorizing OAuth apps",
+      "kind": "official",
+      "read": "2026-12-22"
+    },
+    {
+      "url": "https://docs.github.com/en/organizations/managing-oauth-access-to-your-organizations-data/about-oauth-app-access-restrictions",
+      "title": "About OAuth app access restrictions",
+      "kind": "official",
+      "read": "2026-12-22"
+    },
+    {
+      "url": "https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/rate-limits-for-oauth-apps",
+      "title": "Rate limits for OAuth apps",
+      "kind": "official",
+      "read": "2026-12-22"
+    },
+    {
+      "url": "https://docs.github.com/en/apps/publishing-apps-to-github-marketplace/github-marketplace-overview/requirements-for-listing-an-app",
+      "title": "Requirements for listing an app on GitHub Marketplace",
+      "kind": "official",
+      "read": "2026-12-22"
+    },
+    {
+      "url": "https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/differences-between-github-apps-and-oauth-apps",
+      "title": "Differences between GitHub Apps and OAuth apps",
+      "kind": "official",
+      "read": "2026-12-22"
+    }
+  ],
+  "evidence": {
+    "level": "docs-verified",
+    "tested": [
+      "The registration field list, the 10 callback URL and 100 app limits, the token lifetimes, the rate limits and the ten-sign-ins re-authorization rule were read on GitHub's own documentation pages.",
+      "The 5 January 2027 change to mandatory expiring user access tokens for newly registered apps on GitHub.com was read on GitHub's own page rather than taken from a changelog summary.",
+      "That OAuth app access restrictions are enabled by default for newly created organizations, and that GitHub Apps are not subject to organization application policies, were both read verbatim."
+    ],
+    "unverified": [
+      "That no review exists is an inference from a consistent absence across seven GitHub pages, not an explicit statement that there is no review. GitHub does not say anywhere that none exists, it simply never describes one. The conclusion is strong but it is a conclusion.",
+      "The scope categories in the ladder were set from GitHub's scopes page as read during research, but the specific pairing of each scope with an organisation owner's willingness to approve is a judgement about how approval conversations go, not a documented GitHub rule.",
+      "No attempt was made to register a GitHub OAuth app in this work: the registration page requires a signed-in account, and signing in was out of scope. Every figure here is GitHub's published claim rather than an observed one.",
+      "Whether an organisation owner's approval can be requested programmatically, rather than only through the GitHub UI, was not established."
+    ]
+  },
+  "generated": "curated",
+  "updated": "2026-12-22",
+  "runway": {
+    "class": "open",
+    "detail": "Nothing stands between registering an OAuth app and an arbitrary GitHub user authorizing it. The waiting that does exist belongs to each customer's organisation owner, not to GitHub, and it has no queue and no timeline.",
+    "trigger": "each organisation's owner, for that organisation's data",
+    "trigger_kind": "condition"
+  }
+}

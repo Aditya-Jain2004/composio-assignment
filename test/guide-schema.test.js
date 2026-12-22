@@ -15,7 +15,8 @@ import { fileURLToPath } from "node:url";
 
 import {
   normalizeGenerated, validateGuide, deriveRunway, publishesTurnaround,
-  cleanSources, clampTier, strArr, objArr, RUNWAY_CLASSES
+  cleanSources, clampTier, strArr, objArr, RUNWAY_CLASSES,
+  triggerPhrase, deriveTriggerKind, RUNG_GATES, GATES
 } from "../src/lib/guide-schema.js";
 import { extractJSON, textOf } from "../api/generate.js";
 
@@ -205,6 +206,84 @@ test("validateGuide reports what is missing", () => {
   assert.ok(problems.some((p) => p.includes('missing "slug"')));
   assert.ok(problems.some((p) => p.includes("tier")));
   assert.ok(problems.some((p) => p.includes("no sources")));
+});
+
+// ---------- what gates a scope band, as distinct from what gates the app ----------
+
+test("a scope rung may carry its own gate, and an invalid one is reported", () => {
+  const ok = validateGuide({
+    slug: "a", name: "A", tier: 2, gate: "soft-cap", verdict: "v",
+    headline: {}, time: {}, evidence: { level: "partial" },
+    runway: { class: "capped" },
+    sources: [{ url: "https://example.com/a" }],
+    scope_ladder: [{ band: "b", tier: 2, gate: "rate-limited" }]
+  }, "a.json");
+  assert.deepEqual(ok, []);
+
+  const bad = validateGuide({
+    slug: "a", name: "A", tier: 2, gate: "soft-cap", verdict: "v",
+    headline: {}, time: {}, evidence: { level: "partial" },
+    runway: { class: "capped" },
+    sources: [{ url: "https://example.com/a" }],
+    scope_ladder: [{ band: "b", tier: 2, gate: "needs-a-wizard" }]
+  }, "a.json");
+  assert.ok(bad.some((p) => p.includes("scope rung gate")));
+});
+
+test("rung gates are a superset of app gates, and include the non-review kinds", () => {
+  for (const g of GATES) assert.ok(RUNG_GATES.includes(g), g);
+  // The three the first version got wrong by forcing them onto the review scale.
+  for (const g of ["plan-gate", "rate-limited", "review-discretionary"]) {
+    assert.ok(RUNG_GATES.includes(g), g);
+  }
+});
+
+test("a model-supplied rung gate survives normalization, a junk one does not", () => {
+  const { guide } = normalizeGenerated({
+    scope_ladder: [
+      { band: "Throttled", gate: "rate-limited", tier: 2 },
+      { band: "Invented", gate: "ask-nicely", tier: 2 }
+    ]
+  }, {});
+  assert.equal(guide.scope_ladder[0].gate, "rate-limited");
+  assert.equal(guide.scope_ladder[1].gate, undefined);
+});
+
+// ---------- how a runway trigger reads in a sentence ----------
+
+test("the trigger verb follows the kind of trigger, not just the class", () => {
+  assert.equal(deriveTriggerKind("capped"), "ceiling");
+  assert.equal(deriveTriggerKind("per-customer"), "condition");
+  assert.equal(deriveTriggerKind("review-untimed"), "wait");
+
+  assert.equal(
+    triggerPhrase({ runway: { class: "capped", trigger: "100 users, lifetime" } }),
+    "stops at 100 users, lifetime"
+  );
+  // A capped provider whose trigger is a per-install condition, not a number.
+  assert.equal(
+    triggerPhrase({ runway: { class: "capped", trigger: "every install", trigger_kind: "condition" } }),
+    "gated by every install"
+  );
+  assert.equal(
+    triggerPhrase({ runway: { class: "per-customer", trigger: "each customer separately" } }),
+    "gated by each customer separately"
+  );
+  assert.equal(triggerPhrase({ runway: { class: "capped" } }), "");
+});
+
+test("an unusable trigger_kind is replaced and reported", () => {
+  const { guide, dropped } = normalizeGenerated({
+    gate: "soft-cap",
+    runway: { class: "capped", trigger: "50 users", trigger_kind: "vibes" }
+  }, {});
+  assert.equal(guide.runway.trigger_kind, "ceiling");
+  assert.ok(dropped.includes("runway.trigger_kind"));
+});
+
+test("a provider's own paid plan is a cap, not a review", () => {
+  assert.equal(deriveRunway({ gate: "paid-plan", tier: 2 }), "capped");
+  assert.ok(GATES.includes("paid-plan"));
 });
 
 // ---------- helpers ----------

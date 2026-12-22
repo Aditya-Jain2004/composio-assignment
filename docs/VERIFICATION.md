@@ -67,6 +67,37 @@ Opened in a browser, these were read directly:
 - Private distribution is supported: once you have production credentials you can share the URL,
   "keeping it semi-private", with no App Store listing.
 
+**Xero.** Same failure mode, different site. `developer.xero.com` returns HTTP 200 with the page title
+and no body to plain fetching, three of the certification URLs a search engine offers return
+"Not Authorized." or HTTP 404, and the pages that do render do so only in a browser. Opened in one,
+these were read directly:
+
+- "Each organisation or practice is limited to connecting a maximum of five uncertified apps. There is
+  no limit on connecting certified apps." This is the most consequential sentence in the Xero guide and
+  it appears on the API limits page, not anywhere in the setup flow.
+- The plan ladder, verbatim from the pricing page: Starter, no charge, 5 connections; Core, $35 AUD a
+  month, 50; Plus, $245, 1,000, certification required; Advanced, $1,445, 10,000, security assessment
+  required initially and annually; Enterprise, price on application, no limit. Egress overage $2.40 AUD
+  per GB. "Apps cannot share connection counts or API volume used, even if they are from the same
+  developer."
+- Token lifetimes: id_token 5 minutes, access_token 30 minutes, refresh_token 60 days, authorization
+  code single use and expiring 5 minutes after issuance, and a documented 30-minute grace period for
+  retrying a refresh token whose response was lost.
+- "It must be an https address. For testing you can use http://localhost/, but not http://127.0.0.1."
+- Scopes available "only after additional certification", with "additional commercial agreements may
+  apply": payment services, bank feeds, the Finance API and the Account Data API. Practice Manager
+  scopes cannot be requested at all until you have started the app partner process.
+- Security assessment timing: "around 5 working days to complete, followed by 5-10 working days for us
+  to assess your answers", then 30 days to supply a remediation plan and 60 days to implement it,
+  undertaken annually for multi organisation apps.
+
+**A contradiction inside Xero's own documentation, left unresolved in the guide.** The pricing page
+marks the security assessment as required at the Advanced tier, which begins at 10,000 connections.
+The build guide and the security requirements FAQ both say to complete it *before reaching 1,000
+connections*, with the app capped at 999 until it passes. Both pages are current and neither
+acknowledges the other. The guide follows the stricter reading, says so in the evidence panel, and
+tells the reader to confirm it rather than presenting a resolution that the sources do not support.
+
 ## Could not verify
 
 | What | Why | How the library handles it |
@@ -81,6 +112,9 @@ Opened in a browser, these were read directly:
 | Dropbox production review turnaround | Not published by Dropbox | Not stated. The two-week post-50-user window is the documented constraint |
 | Microsoft Graph admin-consent values for Mail and Calendar scopes | The permissions reference is over 600,000 characters; only part could be read verbatim | Directory, Domain, Device and AdministrativeUnit rows are verbatim; Mail, Files and Calendars rows are flagged as coming from a summary |
 | Redirect URI rules for Notion, Linear, Discord, Shopify, Microsoft, Zoom, Atlassian | Simply not documented by those providers | Each guide says so rather than inventing a rule |
+| Xero app certification turnaround | Xero publishes a turnaround for the security assessment but none for certification itself | Stated as not published. The 5 plus 5-to-10 working day figure is attributed to the assessment only |
+| Xero revenue share or listing fee | Not on any page read | No figure stated. The commercial terms referenced for financial services scopes were not opened |
+| Whether Composio has a Xero toolkit at all | Xero is absent from the managed auth directory captured on 2026-12-22, and `backend.composio.dev` now returns 401 without an API key, which this project deliberately does not hold | The guide says Xero is not in the managed directory as captured, and does not claim more than that |
 
 ## The setup attempt, and where it stopped
 
@@ -98,16 +132,18 @@ guide carries an actor tag:
   or a payment, and for any judgement about what your product should request.
 - **provider** for the waiting.
 
-Counting across the 13 guides, the majority of steps are `you`. The useful claim for an agent product is
+Counting across the 15 guides, the majority of steps are `you`. The useful claim for an agent product is
 therefore not "an agent sets up your OAuth app". It is that an agent can collapse several hours of
 documentation archaeology into a decision and a checklist, and can tell you in advance which of the
 remaining steps will take a week and which will take a quarter.
 
 ## GitHub research summary
 
-The GitHub guide was fully researched but its data file is not in this build, because an automated
-safety classifier refused the file write during authoring and I did not work around the refusal. The
-findings, all read from GitHub's own documentation:
+An earlier attempt to write `src/data/guides/github.json` was blocked by automated tooling, and rather
+than find a way around the block I left the guide out and wrote the research up here. A later attempt,
+made plainly rather than by another route, went through, so the guide is now in the build. This section
+stays because it records what was read and what was inferred. The findings, all from GitHub's own
+documentation:
 
 - No GitHub review, verification or approval exists between registering an OAuth app and arbitrary users
   authorizing it. Registration ends at "Click Register application". Marketplace verification applies

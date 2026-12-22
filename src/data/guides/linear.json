@@ -42,7 +42,8 @@
       ],
       "unlocks": "Read access, always present by default",
       "consequence": "No friction.",
-      "tier": 1
+      "tier": 1,
+      "gate": "none"
     },
     {
       "band": "Targeted write",
@@ -53,7 +54,8 @@
       ],
       "unlocks": "Create issues and comments",
       "consequence": "Linear's own advice: if your application only needs to create comments, use a more targeted scope than write.",
-      "tier": 1
+      "tier": 1,
+      "gate": "none"
     },
     {
       "band": "General write",
@@ -62,7 +64,8 @@
       ],
       "unlocks": "Broad write access",
       "consequence": "No review, but broader than most agents need.",
-      "tier": 2
+      "tier": 2,
+      "gate": "none"
     },
     {
       "band": "Admin",
@@ -72,7 +75,8 @@
       ],
       "unlocks": "Admin-level endpoints, creating OAuth applications",
       "consequence": "User actor only. Linear says to request it only when needed. Integrations using actor=app cannot also request admin.",
-      "tier": 3
+      "tier": 2,
+      "gate": "none"
     }
   ],
   "steps": [

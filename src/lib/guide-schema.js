@@ -14,7 +14,20 @@
 // Plain ESM with no imports, so Node and the browser both load it as is.
 
 export const RUNWAY_CLASSES = ["open", "capped", "per-customer", "review-timed", "review-untimed"];
-export const GATES = ["none", "soft-cap", "platform-review", "third-party-audit", "per-customer-admin"];
+// What stands between you and arbitrary users connecting. Headline gates sit on
+// the guide; RUNG_GATES additionally covers things that gate one scope band
+// without gating the app, which is where the first version was wrong: a scope
+// that is throttled, or that needs the customer to be on a particular plan, is
+// not the same as a scope that needs a review, and labelling both "review"
+// told developers to wait for something that was never going to arrive.
+export const GATES = ["none", "soft-cap", "paid-plan", "platform-review", "third-party-audit", "per-customer-admin"];
+export const RUNG_GATES = GATES.concat(["plan-gate", "rate-limited", "review-discretionary", "distribution-limited"]);
+
+// How to read runway.trigger in a sentence. A ceiling is a number you stop at,
+// a condition is something that must be true of each install, a wait is time
+// you serve. Using one verb for all three produced lines like "stops at each
+// enterprise customer separately".
+export const TRIGGER_KINDS = ["ceiling", "condition", "wait"];
 export const EVIDENCE_LEVELS = ["docs-verified", "partial", "agent-draft"];
 export const ACTORS = ["agent", "you", "provider"];
 export const REQUIRED = ["slug", "name", "tier", "gate", "verdict", "headline", "time", "sources", "evidence", "runway"];
@@ -120,13 +133,36 @@ export function deriveRunway(g) {
 
   if (gate === "per-customer-admin") return "per-customer";
   if (gate === "none") return tier >= 3 ? "review-untimed" : "open";
-  if (gate === "soft-cap") return "capped";
+  if (gate === "soft-cap" || gate === "paid-plan") return "capped";
   if (gate === "platform-review" || gate === "third-party-audit") {
     return publishesTurnaround(g) ? "review-timed" : "review-untimed";
   }
   if (tier === 1) return "open";
   if (tier === 2) return "capped";
   return publishesTurnaround(g) ? "review-timed" : "review-untimed";
+}
+
+/**
+ * The default verb for a runway trigger, from the class. Guides override it
+ * where the trigger is not the kind of thing its class usually implies, which
+ * HubSpot is: capped, but by a per-install warning rather than by a number.
+ */
+export function deriveTriggerKind(cls) {
+  if (cls === "per-customer") return "condition";
+  if (cls === "review-timed" || cls === "review-untimed") return "wait";
+  return "ceiling";
+}
+
+/** The trigger as a readable clause, or "" when there is nothing to say. */
+export function triggerPhrase(g) {
+  const t = str((g.runway || {}).trigger);
+  if (!t) return "";
+  const cls = str((g.runway || {}).class);
+  let kind = str((g.runway || {}).trigger_kind);
+  if (!TRIGGER_KINDS.includes(kind)) kind = deriveTriggerKind(cls);
+  if (kind === "condition") return "gated by " + t;
+  if (kind === "wait") return "waits on " + t;
+  return "stops at " + t;
 }
 
 // ---------- validation (used on the curated library at build time) ----------
@@ -158,6 +194,20 @@ export function validateGuide(g, label) {
     if (s && s.actor && !ACTORS.includes(s.actor)) {
       problems.push(`${at}: step actor must be one of ${ACTORS.join(", ")}, got ${s.actor}`);
     }
+  }
+  for (const r of g.scope_ladder || []) {
+    if (r && r.gate !== undefined && !RUNG_GATES.includes(r.gate)) {
+      problems.push(`${at}: scope rung gate must be one of ${RUNG_GATES.join(", ")}, got ${r.gate}`);
+    }
+    if (r && clampTier(r.tier) === null && r.tier !== undefined) {
+      problems.push(`${at}: scope rung tier must be 1 to 4, got ${r.tier}`);
+    }
+  }
+  if (g.runway && g.runway.trigger_kind !== undefined && !TRIGGER_KINDS.includes(g.runway.trigger_kind)) {
+    problems.push(`${at}: runway.trigger_kind must be one of ${TRIGGER_KINDS.join(", ")}, got ${g.runway.trigger_kind}`);
+  }
+  if (g.runway && g.runway.trigger_kind !== undefined && !str(g.runway.trigger)) {
+    problems.push(`${at}: runway.trigger_kind set with no runway.trigger to describe`);
   }
   return problems;
 }
@@ -216,6 +266,7 @@ export function normalizeGenerated(raw, extras) {
     scope_ladder: objArr(d.scope_ladder, ["band", "unlocks", "consequence"], function (o, src) {
       o.scopes = strArr(src.scopes, 120).slice(0, 10);
       o.tier = clampTier(src.tier) || undefined;
+      o.gate = RUNG_GATES.includes(str(src.gate)) ? str(src.gate) : undefined;
     }).slice(0, 8),
     steps: objArr(d.steps, ["title", "detail", "time"], function (o, src) {
       o.actor = ACTORS.includes(src.actor) ? src.actor : "you";
@@ -246,20 +297,16 @@ export function normalizeGenerated(raw, extras) {
 
   // Runway: trust the model only if it named a class we recognise.
   const given = str((d.runway || {}).class);
-  if (RUNWAY_CLASSES.includes(given)) {
-    guide.runway = {
-      class: given,
-      detail: str((d.runway || {}).detail, 900) || guide.verdict.slice(0, 400),
-      trigger: str((d.runway || {}).trigger, 200) || null
-    };
-  } else {
-    if (given) note("runway.class");
-    guide.runway = {
-      class: deriveRunway(guide),
-      detail: str((d.runway || {}).detail, 900) || guide.verdict.slice(0, 400),
-      trigger: str((d.runway || {}).trigger, 200) || null
-    };
-  }
+  const cls = RUNWAY_CLASSES.includes(given) ? given : deriveRunway(guide);
+  if (given && !RUNWAY_CLASSES.includes(given)) note("runway.class");
+  const kindGiven = str((d.runway || {}).trigger_kind);
+  if (kindGiven && !TRIGGER_KINDS.includes(kindGiven)) note("runway.trigger_kind");
+  guide.runway = {
+    class: cls,
+    detail: str((d.runway || {}).detail, 900) || guide.verdict.slice(0, 400),
+    trigger: str((d.runway || {}).trigger, 200) || null,
+    trigger_kind: TRIGGER_KINDS.includes(kindGiven) ? kindGiven : deriveTriggerKind(cls)
+  };
 
   guide.evidence = {
     level: EVIDENCE_LEVELS.includes(str((e.evidence || {}).level)) ? e.evidence.level : "agent-draft",
