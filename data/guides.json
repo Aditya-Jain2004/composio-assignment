@@ -1,0 +1,3308 @@
+[
+ {
+  "slug": "airtable",
+  "name": "Airtable",
+  "website": "https://airtable.com/developers",
+  "category": "Productivity",
+  "composio": {
+   "toolkit": "AIRTABLE",
+   "managed": true,
+   "note": "Airtable is in Composio's managed OAuth directory."
+  },
+  "tier": 1,
+  "gate": "none",
+  "verdict": "No review, but Airtable has a prerequisite most providers leave optional: you cannot use an integration outside development until you have set a Terms of Service URL, a Privacy Policy URL and a support email. Miss one and users get access_denied with no useful explanation. The other trap is a 60 day refresh window combined with rotation on every refresh, so an integration nobody touches for two months is permanently disconnected.",
+  "headline": {
+   "to_test_connection": "20 min",
+   "to_public_launch": "Same day, once legal URLs exist",
+   "cost": "$0",
+   "review": "None"
+  },
+  "time": {
+   "first_connection": {
+    "value": "15 to 30 minutes",
+    "basis": "docs",
+    "note": "Register the integration with a name and redirect URL, pick at least one scope, generate a client secret."
+   },
+   "public_launch": {
+    "value": "Same day",
+    "basis": "docs",
+    "note": "No review step is documented. The only gate is having the three legal and support fields filled in."
+   }
+  },
+  "prereqs": [
+   "An Airtable account.",
+   "A Terms of Service URL, a Privacy Policy URL and a valid support email. Airtable states these must be provided before sharing your integration with other users.",
+   "At least one scope. Airtable requires you to request at least one."
+  ],
+  "scope_ladder": [
+   {
+    "band": "Basic data",
+    "scopes": [
+     "data.records:read",
+     "data.records:write",
+     "schema.bases:read"
+    ],
+    "unlocks": "Records and schema in bases the user granted",
+    "consequence": "Available to all users. No review.",
+    "tier": 1,
+    "gate": "none"
+   },
+   {
+    "band": "Workspace and webhooks",
+    "scopes": [
+     "workspacesAndBases:read",
+     "webhook:manage",
+     "user.email:read"
+    ],
+    "unlocks": "Base listing, webhooks, the user's email",
+    "consequence": "Available to all users.",
+    "tier": 1,
+    "gate": "none"
+   },
+   {
+    "band": "Enterprise only",
+    "scopes": [
+     "workspacesAndBases:write",
+     "enterprise.groups:read",
+     "enterprise.user:write"
+    ],
+    "unlocks": "Workspace management and enterprise directory",
+    "consequence": "Only works on Enterprise accounts. A user cannot grant your integration permissions they themselves do not have.",
+    "tier": 3,
+    "gate": "plan-gate"
+   },
+   {
+    "band": "Enterprise admin only",
+    "scopes": [
+     "enterprise.scim.usersAndGroups:manage",
+     "enterprise.auditLogs:read",
+     "enterprise.account:write"
+    ],
+    "unlocks": "SCIM, audit logs, account administration",
+    "consequence": "Enterprise admin accounts only.",
+    "tier": 3,
+    "gate": "plan-gate"
+   }
+  ],
+  "steps": [
+   {
+    "actor": "you",
+    "title": "Register the integration",
+    "detail": "Give it a unique name, register a valid redirect URL, and click Register integration. Name and redirect can be changed later. Generate a client secret if you will request tokens server-side; the secret is not recoverable, so save it immediately.",
+    "url": "https://airtable.com/create/oauth",
+    "time": "10 min"
+   },
+   {
+    "actor": "you",
+    "title": "Fill in the three fields that actually gate you",
+    "detail": "Set the Terms of Service URL, Privacy Policy URL and support email before you share the integration. These are the only thing standing between development and other users, and a missing one surfaces as access_denied.",
+    "url": "https://airtable.com/developers/web/api/oauth-reference",
+    "time": "Depends on whether you have a privacy policy"
+   },
+   {
+    "actor": "you",
+    "title": "Set the redirect URI precisely",
+    "detail": "It must exactly match a redirect URI associated with your integration, must use HTTPS except for localhost which may use HTTP, and may not contain userinfo, a fragment, a wildcard or a relative path. Raw IPs are rejected unless they are loopback.",
+    "url": "https://airtable.com/developers/web/api/oauth-reference",
+    "time": "10 min"
+   },
+   {
+    "actor": "you",
+    "title": "Build refresh on a schedule, not on failure",
+    "detail": "Access tokens expire after 60 minutes and refresh tokens are valid for 60 days. Exchanging a refresh token invalidates both the previous access and refresh tokens. There is no limit to how long you can keep refreshing as long as you do it within each 60 day window.",
+    "url": "https://airtable.com/developers/web/api/oauth-reference",
+    "time": "1 hour"
+   },
+   {
+    "actor": "provider",
+    "title": "Nothing",
+    "detail": "No review or approval step appears anywhere in Airtable's OAuth documentation.",
+    "url": "https://airtable.com/developers/web/guides/oauth-integrations",
+    "time": "0"
+   }
+  ],
+  "blockers": [
+   {
+    "symptom": "access_denied with no clear reason.",
+    "cause": "Airtable lists a missing Terms of Service URL, Privacy Policy URL or support email as a cause of access_denied, alongside the user simply declining.",
+    "fix": "Check those three fields first. It is the single most common cause and the error message does not say so."
+   },
+   {
+    "symptom": "Your redirect fails silently with no error.",
+    "cause": "If the redirect_uri provided does not match one registered, Airtable does not return an error response at all.",
+    "fix": "Verify the exact string before debugging anything else, because there will be no error to read."
+   },
+   {
+    "symptom": "The integration stops working after a quiet period.",
+    "cause": "If the refresh token is not used within 60 days, the authorization is effectively revoked.",
+    "fix": "Refresh proactively rather than lazily. Users will have to reauthorize otherwise."
+   },
+   {
+    "symptom": "409 on refresh.",
+    "cause": "You recently refreshed a token.",
+    "fix": "Keep refresh requests below 10 per second per token. Airtable warns that frequent invalid refresh requests may result in token revocation."
+   },
+   {
+    "symptom": "An enterprise customer's admin has blocked your integration.",
+    "cause": "Enterprise admins can allow specific integrations by Client ID.",
+    "fix": "Give enterprise customers your Client ID so they can allowlist it."
+   }
+  ],
+  "ship_today": {
+   "strategy": "Register, set the three legal fields, ship. Nothing is reviewed. If you do not yet have a privacy policy, that is the only thing standing between you and external users.",
+   "ceiling": "None from approval. The API is limited to 5 requests per second per base."
+  },
+  "watch_out": [
+   "The grant code must be used within 10 minutes and can only be used once, even if the request fails.",
+   "Tokens can only access the bases and workspaces the user granted, so like Notion this is per-resource rather than workspace-wide.",
+   "Airtable says it may change enforced rate limits, including tiering them by pricing plan."
+  ],
+  "tokens": {
+   "access": "60 minutes.",
+   "refresh": "60 days of inactivity. No limit on how long you can keep refreshing within that window.",
+   "rotation": "Yes. Exchanging a refresh token invalidates the previous access and refresh tokens and returns new ones."
+  },
+  "rate_limits": "5 requests per second per base. 50 requests per second for all traffic using personal access tokens from a given user or service account; OAuth tokens are not named in that line. On 429, wait 30 seconds.",
+  "sources": [
+   {
+    "url": "https://airtable.com/developers/web/guides/oauth-integrations",
+    "title": "OAuth integrations guide",
+    "kind": "official",
+    "read": "2026-12-22"
+   },
+   {
+    "url": "https://airtable.com/developers/web/api/oauth-reference",
+    "title": "OAuth reference",
+    "kind": "official",
+    "read": "2026-12-22"
+   },
+   {
+    "url": "https://airtable.com/developers/web/api/scopes",
+    "title": "Scopes",
+    "kind": "official",
+    "read": "2026-12-22"
+   },
+   {
+    "url": "https://airtable.com/developers/web/api/rate-limits",
+    "title": "Rate limits",
+    "kind": "official",
+    "read": "2026-12-22"
+   }
+  ],
+  "evidence": {
+   "level": "docs-verified",
+   "tested": [
+    "The requirement for Terms of Service, Privacy Policy and support email before using an integration outside development was read verbatim, as was its appearance as a cause of access_denied.",
+    "Token and refresh lifetimes, rotation behaviour and the silent redirect mismatch were read verbatim on the OAuth reference."
+   ],
+   "unverified": [
+    "No review process is documented, which is strong but is an absence rather than a statement.",
+    "Whether a paid plan is required is not stated.",
+    "Whether OAuth tokens share the 50 requests per second personal-access-token limit is not stated."
+   ]
+  },
+  "generated": "curated",
+  "updated": "2026-12-22",
+  "runway": {
+   "class": "open",
+   "detail": "Nothing gates external users once your Terms of Service URL, Privacy Policy URL and support email are set.",
+   "trigger": null
+  }
+ },
+ {
+  "slug": "atlassian-jira",
+  "name": "Atlassian (Jira, Confluence)",
+  "website": "https://developer.atlassian.com",
+  "category": "Developer tools",
+  "composio": {
+   "toolkit": "JIRA",
+   "managed": true,
+   "note": "Jira and Confluence are both in Composio's managed OAuth directory."
+  },
+  "tier": 1,
+  "gate": "none",
+  "verdict": "A 3LO app is private by default. Flip on sharing under Distribution and you get an authorization URL you can send to anyone, with no review. Atlassian's docs describe the consequence as a warning, not a block: users are told the app has not yet been reviewed by Atlassian. Marketplace listing is the optional path to removing that. The nuance that will bite you is the rate limit model: by default every tenant you serve shares a single 65,000 point hourly quota across all of them.",
+  "headline": {
+   "to_test_connection": "30 min",
+   "to_public_launch": "Same day with a warning",
+   "cost": "$0",
+   "review": "Only for approval badge"
+  },
+  "time": {
+   "first_connection": {
+    "value": "20 to 40 minutes",
+    "basis": "docs",
+    "note": "Create the integration, add APIs under Permissions, configure the callback URL under Authorization."
+   },
+   "public_launch": {
+    "value": "Same day",
+    "basis": "docs",
+    "note": "Enabling sharing produces a distributable authorization URL immediately. Review turnaround for approval is not published."
+   }
+  },
+  "prereqs": [
+   "An Atlassian account with access to the developer console.",
+   "For approval: a test instance of your software. Atlassian says providing one will greatly speed up the review process.",
+   "You do not need an informative Marketplace listing to submit your integration for approval, which is worth knowing because the listing flow looks mandatory."
+  ],
+  "scope_ladder": [
+   {
+    "band": "Classic scopes",
+    "scopes": [
+     "read:jira-work",
+     "write:jira-work",
+     "read:jira-user"
+    ],
+    "unlocks": "Standard Jira read and write",
+    "consequence": "Atlassian's recommendation is to use classic scopes and to use granular scopes only when you cannot use classic ones.",
+    "tier": 1,
+    "gate": "none"
+   },
+   {
+    "band": "Granular scopes",
+    "scopes": [
+     "read:issue:jira",
+     "write:comment:jira"
+    ],
+    "unlocks": "Fine-grained access",
+    "consequence": "No review difference, but Atlassian recommends using fewer than 50 scopes in an application, and granular scopes make that limit easy to hit.",
+    "tier": 1,
+    "gate": "none"
+   },
+   {
+    "band": "offline_access",
+    "scopes": [
+     "offline_access"
+    ],
+    "unlocks": "A refresh token",
+    "consequence": "Required to get a refresh token at all. Easy to forget and then discover your integration dies in an hour.",
+    "tier": 1,
+    "gate": "none"
+   }
+  ],
+  "steps": [
+   {
+    "actor": "you",
+    "title": "Create the OAuth 2.0 integration",
+    "detail": "developer.atlassian.com > profile > Developer console > Create > OAuth 2.0 integration. Enter an app name and choose a grant type: account-level or resource-level.",
+    "url": "https://developer.atlassian.com/console",
+    "time": "10 min"
+   },
+   {
+    "actor": "you",
+    "title": "Add APIs and the callback URL",
+    "detail": "Permissions > Add the APIs you need. Authorization > OAuth 2.0 (3LO) > Configure, and enter the Callback URL. The redirect_uri must match it. Client ID and secret are under Settings.",
+    "url": "https://developer.atlassian.com/cloud/jira/platform/oauth-2-3lo-apps/",
+    "time": "15 min"
+   },
+   {
+    "actor": "you",
+    "title": "Build the authorization URL correctly",
+    "detail": "Atlassian requires audience=api.atlassian.com and prompt=consent alongside the usual client_id, scope, redirect_uri, state and response_type=code. Missing audience is a common first-attempt failure. Token endpoint is https://auth.atlassian.com/oauth/token.",
+    "url": "https://developer.atlassian.com/cloud/jira/platform/oauth-2-3lo-apps/",
+    "time": "30 min"
+   },
+   {
+    "actor": "you",
+    "title": "Enable sharing",
+    "detail": "Distribution > Enable sharing, then copy the authorization URL and send it to users. Atlassian notes that enabling sharing does not make your app available on the Atlassian Marketplace.",
+    "url": "https://developer.atlassian.com/cloud/jira/platform/oauth-2-3lo-apps/",
+    "time": "5 min"
+   },
+   {
+    "actor": "provider",
+    "title": "Optional approval",
+    "detail": "Submit through the listing flow, choosing 'My app isn't directly installable', to have Atlassian review and approve the integration so users stop seeing the unreviewed warning. Turnaround is not published.",
+    "url": "https://developer.atlassian.com/platform/marketplace/knowledge-base/listing-a-third-party-integration-on-the-atlassian-marketplace/",
+    "time": "Not published"
+   }
+  ],
+  "blockers": [
+   {
+    "symptom": "Your integration works for one customer and starts getting 429s as you add more.",
+    "cause": "Tier 1 is a single shared 65,000 point hourly quota across all tenants. It is not per customer.",
+    "fix": "Apply for Tier 2 per-tenant limits, which Atlassian grants only after review, at 100,000 plus 10 times the user count per hour for Standard, capped at 500,000. Atlassian also states plainly that limits cannot be increased on demand. Design for this from the start: reads of issues cost 1 point, identity reads cost 2."
+   },
+   {
+    "symptom": "invalid_grant with a 403 on refresh.",
+    "cause": "The refresh token expired, or your app did not replace the previous refresh token. A user password change also triggers it.",
+    "fix": "Atlassian rotates refresh tokens and disables the one you just used. Persist the new token on every refresh. There is a 10 minute reuse interval that does not trigger breach detection, which is your safety margin for lost responses."
+   },
+   {
+    "symptom": "You get no refresh token at all.",
+    "cause": "offline_access was not in the scope list.",
+    "fix": "Add it. Without it you only get an access token."
+   },
+   {
+    "symptom": "Users see a warning that the app has not been reviewed.",
+    "cause": "The integration is shared but not approved.",
+    "fix": "Submit for approval. Note that you can submit without building a full Marketplace listing, and that providing a test instance speeds it up."
+   },
+   {
+    "symptom": "Existing users lose access after you add a scope.",
+    "cause": "Users who previously consented to the old scopes must re-consent to the new ones.",
+    "fix": "Plan a re-consent wave into any scope change."
+   }
+  ],
+  "ship_today": {
+   "strategy": "Create the integration, enable sharing, send the authorization URL. Real customers can connect today with a warning banner. Submit for approval in parallel if the banner matters to your buyers.",
+   "ceiling": "The shared 65,000 point hourly quota across all your tenants, which is the real constraint long before approval is."
+  },
+  "watch_out": [
+   "Rate limit enforcement began March 2, 2026 per the notice on Atlassian's rate limiting page, so older guidance that treats limits as advisory is out of date.",
+   "Burst limits apply per second, per endpoint, per tenant: paid tenants get GET 100 and PUT 50, free tenants get GET 25 and PUT 12.",
+   "Per-issue writes are capped at 20 per 2 seconds and 100 per 30 seconds, which matters for bulk agents.",
+   "The Marketplace knowledge base article describing the listing flow was last updated in October 2023, so verify the current submission screens."
+  ],
+  "tokens": {
+   "access": "Returned as expires_in, with no fixed value stated in the docs.",
+   "refresh": "90 day inactivity expiry. Each new token resets the 90 days.",
+   "rotation": "Yes. On each refresh the token you used is disabled. A 10 minute reuse interval exists before breach detection triggers."
+  },
+  "rate_limits": "Points-based. Tier 1 is a single shared 65,000 point hourly quota across all tenants. Tier 2 per-tenant limits are granted only after review. On 429, check Retry-After and RateLimit-Reason.",
+  "sources": [
+   {
+    "url": "https://developer.atlassian.com/cloud/jira/platform/oauth-2-3lo-apps/",
+    "title": "OAuth 2.0 (3LO) apps",
+    "kind": "official",
+    "read": "2026-12-22"
+   },
+   {
+    "url": "https://developer.atlassian.com/platform/marketplace/",
+    "title": "Atlassian Marketplace",
+    "kind": "official",
+    "read": "2026-12-22"
+   },
+   {
+    "url": "https://developer.atlassian.com/cloud/jira/platform/scopes-for-oauth-2-3LO-and-forge-apps/",
+    "title": "Scopes for OAuth 2.0 (3LO) and Forge apps",
+    "kind": "official",
+    "read": "2026-12-22"
+   },
+   {
+    "url": "https://developer.atlassian.com/cloud/jira/platform/rate-limiting/",
+    "title": "Rate limiting",
+    "kind": "official",
+    "read": "2026-12-22"
+   },
+   {
+    "url": "https://developer.atlassian.com/platform/marketplace/knowledge-base/listing-a-third-party-integration-on-the-atlassian-marketplace/",
+    "title": "Listing a third-party integration",
+    "kind": "official",
+    "read": "2026-12-22"
+   }
+  ],
+  "evidence": {
+   "level": "docs-verified",
+   "tested": [
+    "The shared 65,000 point Tier 1 quota and the Tier 2 review requirement were read verbatim on the rate limiting page.",
+    "Refresh token rotation, the disabling of the used token, and the 10 minute reuse interval were read verbatim.",
+    "That enabling sharing does not list the app on the Marketplace was read verbatim."
+   ],
+   "unverified": [
+    "Whether an unapproved shared app can actually be authorized by users in other organizations is inferred from the docs describing a warning rather than a block. Atlassian does not state it explicitly.",
+    "Approval turnaround is not published.",
+    "Access token lifetime is not stated.",
+    "Redirect URI rules beyond the match requirement are not stated: no https rule, no localhost policy.",
+    "Marketplace security and privacy questionnaire requirements were linked but not read."
+   ]
+  },
+  "generated": "curated",
+  "updated": "2026-12-22",
+  "runway": {
+   "class": "open",
+   "detail": "Enable sharing and send the authorization URL. Users see an unreviewed warning but are not blocked.",
+   "trigger": null
+  }
+ },
+ {
+  "slug": "github",
+  "name": "GitHub",
+  "website": "https://docs.github.com",
+  "category": "Developer tools",
+  "composio": {
+   "toolkit": "GITHUB",
+   "managed": true,
+   "note": "GitHub is in Composio's managed OAuth directory. It is also the provider where registering your own costs least, since there is no review to pass, so this is the clearest case for weighing the three reasons below on their merits rather than on effort."
+  },
+  "tier": 1,
+  "gate": "none",
+  "verdict": "GitHub is the cleanest T1 in this library: registration ends at a button, and no review, verification or approval stands between that button and an arbitrary GitHub user authorizing your app. The friction is entirely on the user's side, and it is real. Third-party OAuth app access restrictions are enabled by default for every newly created organization, so an enterprise user connects successfully, sees nothing, and blames you. GitHub Apps are not subject to organization application policies, which is why GitHub's own documentation says they are generally preferred.",
+  "headline": {
+   "to_test_connection": "15 min",
+   "to_public_launch": "Same day",
+   "cost": "$0",
+   "review": "None"
+  },
+  "time": {
+   "first_connection": {
+    "value": "10 to 20 minutes",
+    "basis": "docs",
+    "note": "Application name, Homepage URL and Authorization callback URL are the only required fields. Description, device flow and token expiry are optional. Registration ends at Register application, with nothing submitted to anyone."
+   },
+   "public_launch": {
+    "value": "Same day. There is no review and no user cap.",
+    "basis": "docs",
+    "note": "Read as a consistent absence across seven GitHub documentation pages rather than as an explicit statement that no review exists. Nothing in registration, authorization, scopes or rate limits describes an approval step, and Marketplace verification is tied to paid listings rather than to users connecting."
+   }
+  },
+  "prereqs": [
+   "A GitHub account. An organisation-owned app is worth preferring over a personal one, because ownership cannot be transferred as easily later.",
+   "An Authorization callback URL. Up to 10 may be registered per app.",
+   "A homepage URL. Nothing is checked against it at registration.",
+   "Nothing else. No privacy policy, no terms of service, no support contact and no demo video are required to let arbitrary users connect."
+  ],
+  "scope_ladder": [
+   {
+    "band": "Identity",
+    "scopes": [
+     "read:user",
+     "user:email"
+    ],
+    "unlocks": "Who the user is, and their verified email",
+    "consequence": "No repository access at all. The smallest useful request, and the easiest for an organisation owner to approve when they are asked to.",
+    "tier": 1,
+    "gate": "none"
+   },
+   {
+    "band": "Public repositories",
+    "scopes": [
+     "public_repo"
+    ],
+    "unlocks": "Read and write on public repositories",
+    "consequence": "No review and no approval. It does not reach private repositories, which is usually the whole point of choosing it over repo.",
+    "tier": 1,
+    "gate": "none"
+   },
+   {
+    "band": "Private repositories",
+    "scopes": [
+     "repo"
+    ],
+    "unlocks": "Full read and write on every repository the user can reach",
+    "consequence": "No review, and that is the problem rather than the relief. On an OAuth app repo is all or nothing: it cannot be narrowed to one repository, and it is the scope an organisation owner points at when refusing a request. A GitHub App can be installed on selected repositories; an OAuth app cannot.",
+    "tier": 2,
+    "gate": "none"
+   },
+   {
+    "band": "Organisation administration",
+    "scopes": [
+     "admin:org",
+     "delete_repo"
+    ],
+    "unlocks": "Managing the organisation itself",
+    "consequence": "Still no review by GitHub, but an organisation owner has to approve the app and hold those rights themselves. Requesting these makes the approval conversation materially harder for no benefit to most agents.",
+    "tier": 2,
+    "gate": "per-customer-admin"
+   }
+  ],
+  "steps": [
+   {
+    "actor": "agent",
+    "title": "Decide between a GitHub App and an OAuth app before you register anything",
+    "detail": "GitHub's own documentation says GitHub Apps are generally preferred, and for a distributed product the reason that matters is distribution rather than style: GitHub Apps are not subject to organization application policies, while OAuth apps are restricted by default in every newly created organization. If your users are companies, that single difference decides more than the scope list does.",
+    "url": "https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/differences-between-github-apps-and-oauth-apps",
+    "time": "20 min"
+   },
+   {
+    "actor": "you",
+    "title": "Register the app",
+    "detail": "Application name, Homepage URL and Authorization callback URL are required; description, device flow and token expiry are optional. You may register up to 10 callback URLs per app and up to 100 OAuth apps per account. The last step is Register application, and nothing is submitted for review.",
+    "url": "https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/creating-an-oauth-app",
+    "time": "15 min"
+   },
+   {
+    "actor": "you",
+    "title": "Enable token expiry now, because from 5 January 2027 it is not optional",
+    "detail": "From 5 January 2027, newly registered GitHub Apps and OAuth apps on GitHub.com support only expiring user access tokens, and expiry cannot be disabled at registration. Build the refresh path at the start rather than inheriting it as a migration.",
+    "url": "https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/authorizing-oauth-apps",
+    "time": "Same day"
+   },
+   {
+    "actor": "you",
+    "title": "Ship to real users",
+    "detail": "There is nothing between here and arbitrary users authorizing your app. No verification, no listing, no cap on how many people connect, and no warning screen of the kind Google, HubSpot and Atlassian show.",
+    "url": "https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/authorizing-oauth-apps",
+    "time": "Immediate"
+   },
+   {
+    "actor": "provider",
+    "title": "Each organisation's owner, separately and on their own schedule",
+    "detail": "Third-party OAuth app access restrictions are enabled by default for every newly created organization. A user inside one authorizes your app, the flow succeeds, and the token returns nothing belonging to the organisation until an owner approves the app for it. There is no central queue and no action you can take on your side; it is an approval conversation per customer, repeated for every organisation you sell into.",
+    "url": "https://docs.github.com/en/organizations/managing-oauth-access-to-your-organizations-data/about-oauth-app-access-restrictions",
+    "time": "Per customer, no timeline"
+   },
+   {
+    "actor": "you",
+    "title": "Only if you intend to sell: a paid Marketplace listing",
+    "detail": "A paid listing requires a verified publisher organization and, for an OAuth app, at least 200 users. This is a commercial step and has nothing to do with whether users can connect. Do not read Marketplace verification as an approval gate on access, because it is not one.",
+    "url": "https://docs.github.com/en/apps/publishing-apps-to-github-marketplace/github-marketplace-overview/requirements-for-listing-an-app",
+    "time": "Optional, after 200 users"
+   }
+  ],
+  "blockers": [
+   {
+    "symptom": "The connection succeeds, and the user sees none of their organisation's repositories.",
+    "cause": "That organisation has third-party OAuth app access restrictions enabled, which is the default for every newly created organization. The authorization worked; the token simply returns no organisation-owned data.",
+    "fix": "The user has to ask an organisation owner to approve your app for that organisation. Detect the empty result and say so in your own UI, with the approval link, rather than letting it look like your bug. If this is happening often, the structural fix is a GitHub App, which is not subject to organization application policies."
+   },
+   {
+    "symptom": "Users are sent back through authorization again and again.",
+    "cause": "GitHub requires re-authorization after ten sign-ins by one user within an hour.",
+    "fix": "Persist the token and reuse it instead of restarting the OAuth flow on each session. This usually surfaces during development, where repeated manual testing hits the limit quickly."
+   },
+   {
+    "symptom": "Tokens stop working after eight hours on a newly registered app.",
+    "cause": "User access tokens expire after 8 hours when token expiry is enabled, which it is by default for new apps and mandatory from 5 January 2027.",
+    "fix": "Refresh with the refresh token, which lasts 6 months if unused. Refresh tokens are single use: every refresh issues a new one, so persist it before you use the new access token."
+   },
+   {
+    "symptom": "429s at a scale you did not expect.",
+    "cause": "5,000 requests per hour per user access token, and separately 2,000 access token requests per hour per OAuth app.",
+    "fix": "The per-app limit on token requests is the one that catches products at scale, because it is about sign-ins rather than API calls. Cache tokens aggressively and do not re-exchange on every request."
+   }
+  ],
+  "ship_today": {
+   "strategy": "Register and ship the same day. There is genuinely nothing to apply for, which makes GitHub the right provider to build your OAuth plumbing against first: whatever breaks will be your bug rather than someone's review queue. The only thing that will stop a customer is their organisation's policy, and that is a conversation, not a wait.",
+   "ceiling": "No cap on how many users can connect. Every organisation with OAuth app access restrictions enabled is a separate approval, and those restrictions are on by default."
+  },
+  "watch_out": [
+   "From 5 January 2027 newly registered apps on GitHub.com get expiring user access tokens and the expiry cannot be disabled at registration, so write the refresh path now rather than meeting it as a deadline.",
+   "repo is all or nothing on an OAuth app. It cannot be scoped to a single repository, and it is the single most common reason an organisation owner refuses approval. A GitHub App can be installed on selected repositories.",
+   "Marketplace verification is about selling, not about connecting. Reading it as an approval gate leads people to plan for a review that does not apply to them.",
+   "Organisation owners can revoke approval for an app at any time, and revocation applies to everyone in the organisation at once.",
+   "Up to 10 callback URLs per app and up to 100 OAuth apps per account. Both are generous, and both are easy to forget when you are spinning up per-environment apps."
+  ],
+  "tokens": {
+   "access": "8 hours, for apps with token expiry enabled.",
+   "refresh": "6 months if unused.",
+   "rotation": "Single use. Each refresh issues a new refresh token, and the previous one stops working, so persist the new one before using the new access token."
+  },
+  "rate_limits": "5,000 requests per hour per user access token, and 2,000 access token requests per hour per OAuth app. Re-authorization is required after ten sign-ins by one user within an hour.",
+  "sources": [
+   {
+    "url": "https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/creating-an-oauth-app",
+    "title": "Creating an OAuth app",
+    "kind": "official",
+    "read": "2026-12-22"
+   },
+   {
+    "url": "https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/scopes-for-oauth-apps",
+    "title": "Scopes for OAuth apps",
+    "kind": "official",
+    "read": "2026-12-22"
+   },
+   {
+    "url": "https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/authorizing-oauth-apps",
+    "title": "Authorizing OAuth apps",
+    "kind": "official",
+    "read": "2026-12-22"
+   },
+   {
+    "url": "https://docs.github.com/en/organizations/managing-oauth-access-to-your-organizations-data/about-oauth-app-access-restrictions",
+    "title": "About OAuth app access restrictions",
+    "kind": "official",
+    "read": "2026-12-22"
+   },
+   {
+    "url": "https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/rate-limits-for-oauth-apps",
+    "title": "Rate limits for OAuth apps",
+    "kind": "official",
+    "read": "2026-12-22"
+   },
+   {
+    "url": "https://docs.github.com/en/apps/publishing-apps-to-github-marketplace/github-marketplace-overview/requirements-for-listing-an-app",
+    "title": "Requirements for listing an app on GitHub Marketplace",
+    "kind": "official",
+    "read": "2026-12-22"
+   },
+   {
+    "url": "https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/differences-between-github-apps-and-oauth-apps",
+    "title": "Differences between GitHub Apps and OAuth apps",
+    "kind": "official",
+    "read": "2026-12-22"
+   }
+  ],
+  "evidence": {
+   "level": "docs-verified",
+   "tested": [
+    "The registration field list, the 10 callback URL and 100 app limits, the token lifetimes, the rate limits and the ten-sign-ins re-authorization rule were read on GitHub's own documentation pages.",
+    "The 5 January 2027 change to mandatory expiring user access tokens for newly registered apps on GitHub.com was read on GitHub's own page rather than taken from a changelog summary.",
+    "That OAuth app access restrictions are enabled by default for newly created organizations, and that GitHub Apps are not subject to organization application policies, were both read verbatim."
+   ],
+   "unverified": [
+    "That no review exists is an inference from a consistent absence across seven GitHub pages, not an explicit statement that there is no review. GitHub does not say anywhere that none exists, it simply never describes one. The conclusion is strong but it is a conclusion.",
+    "The scope categories in the ladder were set from GitHub's scopes page as read during research, but the specific pairing of each scope with an organisation owner's willingness to approve is a judgement about how approval conversations go, not a documented GitHub rule.",
+    "No attempt was made to register a GitHub OAuth app in this work: the registration page requires a signed-in account, and signing in was out of scope. Every figure here is GitHub's published claim rather than an observed one.",
+    "Whether an organisation owner's approval can be requested programmatically, rather than only through the GitHub UI, was not established."
+   ]
+  },
+  "generated": "curated",
+  "updated": "2026-12-22",
+  "runway": {
+   "class": "open",
+   "detail": "Nothing stands between registering an OAuth app and an arbitrary GitHub user authorizing it. The waiting that does exist belongs to each customer's organisation owner, not to GitHub, and it has no queue and no timeline.",
+   "trigger": "each organisation's owner, for that organisation's data",
+   "trigger_kind": "condition"
+  }
+ },
+ {
+  "slug": "linear",
+  "name": "Linear",
+  "website": "https://linear.app",
+  "category": "Developer tools",
+  "composio": {
+   "toolkit": "LINEAR",
+   "managed": true,
+   "note": "Linear is in Composio's managed OAuth directory."
+  },
+  "tier": 1,
+  "gate": "none",
+  "verdict": "Create the OAuth application, set redirect URLs, ship. Linear's docs describe no review before users can authorize. The integration directory is optional and its stated acceptance bar is unusually blunt: Linear says it generally does not accept scripts, low-effort apps or apps built by hobbyists. The real design decision is actor=user versus actor=app, because actor=app needs workspace admin rights to install and cannot request the admin scope.",
+  "headline": {
+   "to_test_connection": "20 min",
+   "to_public_launch": "Same day",
+   "cost": "$0",
+   "review": "Only for the directory"
+  },
+  "time": {
+   "first_connection": {
+    "value": "15 to 30 minutes",
+    "basis": "docs",
+    "note": "One form plus redirect URLs."
+   },
+   "public_launch": {
+    "value": "Same day",
+    "basis": "docs",
+    "note": "No review is documented between creating the app and users authorizing it."
+   }
+  },
+  "prereqs": [
+   "A Linear workspace. Linear strongly recommends creating a dedicated workspace for managing the OAuth application, because every admin user in that workspace gets access to it.",
+   "For actor=app installs: workspace admin permissions in the installing workspace.",
+   "For the directory only: a 320x320 colour icon, a 320x320 monochrome icon, and one to three 1600x1000 showcase images."
+  ],
+  "scope_ladder": [
+   {
+    "band": "Read",
+    "scopes": [
+     "read"
+    ],
+    "unlocks": "Read access, always present by default",
+    "consequence": "No friction.",
+    "tier": 1,
+    "gate": "none"
+   },
+   {
+    "band": "Targeted write",
+    "scopes": [
+     "issues:create",
+     "comments:create",
+     "timeSchedule:write"
+    ],
+    "unlocks": "Create issues and comments",
+    "consequence": "Linear's own advice: if your application only needs to create comments, use a more targeted scope than write.",
+    "tier": 1,
+    "gate": "none"
+   },
+   {
+    "band": "General write",
+    "scopes": [
+     "write"
+    ],
+    "unlocks": "Broad write access",
+    "consequence": "No review, but broader than most agents need.",
+    "tier": 2,
+    "gate": "none"
+   },
+   {
+    "band": "Admin",
+    "scopes": [
+     "admin",
+     "oauth:create"
+    ],
+    "unlocks": "Admin-level endpoints, creating OAuth applications",
+    "consequence": "User actor only. Linear says to request it only when needed. Integrations using actor=app cannot also request admin.",
+    "tier": 2,
+    "gate": "none"
+   }
+  ],
+  "steps": [
+   {
+    "actor": "you",
+    "title": "Create the OAuth application",
+    "detail": "Create a new OAuth2 Application and configure the redirect callback URLs. Do this in a workspace created for the purpose, since all admins of that workspace can access the application.",
+    "url": "https://linear.app/settings/api/applications/new",
+    "time": "10 min"
+   },
+   {
+    "actor": "you",
+    "title": "Decide actor=user or actor=app",
+    "detail": "actor=user creates resources as the authorizing person and is the default. actor=app creates them as the application, which is what you want for an agent or service account, but requires admin permissions to install and rules out the admin scope. App actors also get dynamic rate limit increases based on the number of paid users in the workspace.",
+    "url": "https://linear.app/developers/oauth-actor-authorization",
+    "time": "30 min of design"
+   },
+   {
+    "actor": "you",
+    "title": "Wire the credentials into Composio",
+    "detail": "Create a custom auth config for the linear toolkit with your client ID and secret, and register the same redirect URI on both sides.",
+    "url": "https://docs.composio.dev/docs/custom-auth-configs",
+    "time": "10 min"
+   },
+   {
+    "actor": "you",
+    "title": "Handle the 24 hour and 30 day clocks",
+    "detail": "Authorization-code access tokens are valid for 24 hours. Refresh tokens expire 30 days after issuance and a successful refresh issues a new pair with a fresh 30 day window. API requests do not extend either lifetime, so an integration idle for 31 days is disconnected.",
+    "url": "https://linear.app/developers/oauth-2-0-authentication",
+    "time": "1 hour of engineering"
+   },
+   {
+    "actor": "provider",
+    "title": "Nothing, unless you want a directory listing",
+    "detail": "Submit via Linear's form if you want to be in the integration directory. Linear states it accepts integrations it thinks are useful to the community and built by formal companies, and generally does not accept scripts, low-effort or hobbyist apps. No review timeline is stated.",
+    "url": "https://linear.app/developers/integration-directory",
+    "time": "Not stated"
+   }
+  ],
+  "blockers": [
+   {
+    "symptom": "Members of a customer workspace cannot install your app.",
+    "cause": "That workspace has third-party application approvals turned on, available to workspaces on any paid plan. Members see a request screen and admins are notified.",
+    "fix": "Nothing you can change. Document the admin approval step in your onboarding. Linear's docs do not state how this interacts with a first-time authorization, so test it."
+   },
+   {
+    "symptom": "Existing tokens stop working after you add a scope.",
+    "cause": "For client-credentials installs, adding or removing scopes revokes existing app-actor tokens for that app in the workspace.",
+    "fix": "For authorization-code installs, re-authorize with update_scopes_on_existing_token=true and the full scope set rather than just the new scope."
+   },
+   {
+    "symptom": "Your integration silently disconnects after a quiet month.",
+    "cause": "Refresh tokens expire 30 days after issuance and API activity does not extend them.",
+    "fix": "Refresh on a schedule, not only on failure. If a refresh response is lost, you may retry with the same refresh token within 30 minutes of the original successful refresh."
+   },
+   {
+    "symptom": "Issues cannot be assigned to your agent.",
+    "cause": "app:assignable does not enable ordinary issue assignment.",
+    "fix": "Read Linear's agents documentation before designing assignment flows."
+   }
+  ],
+  "ship_today": {
+   "strategy": "Create the application in a dedicated workspace, request read plus the narrowest create scopes, and ship. Nothing gates external authorization.",
+   "ceiling": "None documented. Rate limits are 5,000 requests per hour per user for an OAuth app, with Business at 2x and Enterprise at 5x."
+  },
+  "watch_out": [
+   "Client-credentials tokens are valid for 30 days and do not include a refresh token, so they must be re-minted rather than refreshed.",
+   "Linear explicitly discourages polling. Design around webhooks.",
+   "Redirect URI rules are not documented. Examples use http://localhost:3000/oauth/callback, which suggests localhost is fine, but no policy is stated."
+  ],
+  "tokens": {
+   "access": "24 hours for the authorization-code grant (expires_in 86399). 30 days for client credentials.",
+   "refresh": "30 days from issuance. A successful refresh returns a new pair with a new 30 day window.",
+   "rotation": "Yes, the refresh token rotates. A 30 minute retry window exists if the refresh response is lost."
+  },
+  "rate_limits": "OAuth app: 5,000 requests per hour per user, 2,000,000 complexity points per hour, 10,000 points maximum per single query. API key: 2,500 per user. Unauthenticated: 600 per IP. Business 2x, Enterprise 5x.",
+  "sources": [
+   {
+    "url": "https://linear.app/developers/oauth-2-0-authentication",
+    "title": "OAuth 2.0 authentication",
+    "kind": "official",
+    "read": "2026-12-22"
+   },
+   {
+    "url": "https://linear.app/developers/oauth-actor-authorization",
+    "title": "OAuth actor authorization",
+    "kind": "official",
+    "read": "2026-12-22"
+   },
+   {
+    "url": "https://linear.app/developers/integration-directory",
+    "title": "Integration directory",
+    "kind": "official",
+    "read": "2026-12-22"
+   },
+   {
+    "url": "https://linear.app/developers/rate-limiting",
+    "title": "Rate limiting",
+    "kind": "official",
+    "read": "2026-12-22"
+   },
+   {
+    "url": "https://linear.app/docs/third-party-application-approvals",
+    "title": "Third-party application approvals",
+    "kind": "official",
+    "read": "2026-12-22"
+   }
+  ],
+  "evidence": {
+   "level": "docs-verified",
+   "tested": [
+    "Token lifetimes, the 30 minute refresh retry window and the scope list were read verbatim on Linear's developer pages."
+   ],
+   "unverified": [
+    "Required fields at application creation beyond redirect URLs are not stated.",
+    "Redirect URI rules are not stated.",
+    "Whether a paid plan is needed to create an OAuth application is not stated.",
+    "Directory review turnaround is not stated.",
+    "How third-party application approvals apply to a first-time authorization is not stated."
+   ]
+  },
+  "generated": "curated",
+  "updated": "2026-12-22",
+  "runway": {
+   "class": "open",
+   "detail": "No review is documented between creating the application and users authorizing it.",
+   "trigger": null
+  }
+ },
+ {
+  "slug": "notion",
+  "name": "Notion",
+  "website": "https://www.notion.com",
+  "category": "Productivity",
+  "composio": {
+   "toolkit": "NOTION",
+   "managed": true,
+   "note": "Notion is in Composio's managed OAuth directory."
+  },
+  "tier": 1,
+  "gate": "none",
+  "verdict": "Notion is genuinely self-serve. A public connection installable in any workspace works as soon as you have client credentials and a redirect URI, with no review and no user cap. Marketplace listing exists but is explicitly optional. The thing that catches people is not approval, it is the page picker: your integration can only see pages the user individually selected, so an agent that assumes workspace-wide access will quietly return nothing.",
+  "headline": {
+   "to_test_connection": "20 min",
+   "to_public_launch": "Same day",
+   "cost": "$0",
+   "review": "Only for Marketplace"
+  },
+  "time": {
+   "first_connection": {
+    "value": "15 to 30 minutes",
+    "basis": "docs",
+    "note": "Create the connection, choose OAuth, add redirect URIs, set Installable in to Any workspace."
+   },
+   "public_launch": {
+    "value": "Same day",
+    "basis": "docs",
+    "note": "Notion's docs say authorization can start as soon as client credentials and the redirect URI are configured, and that Marketplace submission or review is not required."
+   }
+  },
+  "prereqs": [
+   "A Notion account. Workspace owner rights are required to create an internal connection; the docs do not state the same for public connections.",
+   "A redirect URI.",
+   "For Marketplace listing only: owner or admin of your Marketplace profile, plus listing name, description, category, tags, images and logo."
+  ],
+  "scope_ladder": [
+   {
+    "band": "Read only",
+    "scopes": [
+     "Read content",
+     "No user information"
+    ],
+    "unlocks": "Read pages and databases the user shared",
+    "consequence": "Easiest for a workspace admin to approve. Notion's own advice: the fewer capabilities you request, the more likely a workspace admin will be able to install your connection.",
+    "tier": 1,
+    "gate": "none"
+   },
+   {
+    "band": "Read and write content",
+    "scopes": [
+     "Read content",
+     "Update content",
+     "Insert content"
+    ],
+    "unlocks": "Create and edit pages",
+    "consequence": "No review. The standard set for an agent that writes back.",
+    "tier": 1,
+    "gate": "none"
+   },
+   {
+    "band": "User information with emails",
+    "scopes": [
+     "User information with email addresses"
+    ],
+    "unlocks": "List all users, retrieve a user, including email",
+    "consequence": "No review, but it is the capability admins question most. Request 'without email addresses' unless you genuinely need to match identities.",
+    "tier": 2,
+    "gate": "none"
+   },
+   {
+    "band": "Agent editing",
+    "scopes": [
+     "Edit selected agents"
+    ],
+    "unlocks": "Modify Notion agents",
+    "consequence": "A public connection can request it only if it is installed in a single workspace, which effectively rules it out for a distributed integration.",
+    "tier": 3,
+    "gate": "distribution-limited"
+   }
+  ],
+  "steps": [
+   {
+    "actor": "you",
+    "title": "Create the connection",
+    "detail": "Enter a connection name, choose OAuth as the authentication method, add your redirect URIs, and set Installable in to Any workspace. Installation scope is set once at creation time and cannot be changed afterward, and the workspace you are in becomes the development workspace, also permanent.",
+    "url": "https://app.notion.com/developers/connections",
+    "time": "10 min"
+   },
+   {
+    "actor": "you",
+    "title": "Set capabilities deliberately",
+    "detail": "Capabilities live on the Configuration tab and are grouped into Content, Comments, Agent and User. Changing them later forces every existing user to re-authenticate, so decide before you have users.",
+    "url": "https://developers.notion.com/reference/capabilities",
+    "time": "10 min"
+   },
+   {
+    "actor": "you",
+    "title": "Wire up Composio or your own callback",
+    "detail": "Copy the Client ID and Client Secret from the Configuration tab into a Composio custom auth config, with the redirect URI matching on both sides. Note that redirect_uri is required on the token request whenever you configured more than one redirect URI.",
+    "url": "https://docs.composio.dev/docs/custom-auth-configs",
+    "time": "10 min"
+   },
+   {
+    "actor": "you",
+    "title": "Design for the page picker",
+    "detail": "At consent the user chooses specific pages. The picker only shows pages the user has full access to, and selecting a parent grants access to its children. Build an onboarding step that tells users what to select, and handle the empty case.",
+    "url": "https://developers.notion.com/docs/authorization",
+    "time": "1 to 2 hours of product work"
+   },
+   {
+    "actor": "provider",
+    "title": "Nothing, unless you want a listing",
+    "detail": "Notion states that public connections must pass a security review before being listed on the Marketplace, and that you can create and use a public connection without listing it. Listing feedback comes within 5 to 10 business days.",
+    "url": "https://developers.notion.com/guides/connections-and-tokens/public-integrations/marketplace-listing",
+    "time": "0, or 5 to 10 business days for a listing"
+   }
+  ],
+  "blockers": [
+   {
+    "symptom": "The connection succeeds but every API call returns nothing.",
+    "cause": "The user did not select any pages in the picker, or selected pages your agent does not query. Access is per user and per page, not per workspace.",
+    "fix": "Treat page selection as a first-class onboarding step with screenshots. Tell users they can return later to change page access. Consider offering a template the user duplicates, which Notion supports as an alternative to picking pages."
+   },
+   {
+    "symptom": "A user authorized but you have no token.",
+    "cause": "If the user clicks Allow access and the rest of the auth flow is not completed, the connection does not get access to the pages that were selected.",
+    "fix": "Make sure your callback handler completes the token exchange reliably, and re-prompt rather than assuming the grant persisted."
+   },
+   {
+    "symptom": "All your users are suddenly logged out after a deploy.",
+    "cause": "You changed capabilities. For public connections, users must re-authenticate if the capabilities changed since they last authenticated.",
+    "fix": "Batch capability changes and warn users. Do not treat capabilities as a runtime config."
+   },
+   {
+    "symptom": "You need to change which workspaces can install it.",
+    "cause": "Installation scope is set once at creation and cannot be changed.",
+    "fix": "Create a new connection. Pick Any workspace at creation even if you are starting small."
+   }
+  ],
+  "ship_today": {
+   "strategy": "Create a public connection set to Any workspace and ship. No review, no cap, no privacy policy requirement documented. Spend the time you saved on the page-picker onboarding, which is what actually determines whether your agent works.",
+   "ceiling": "None documented. Rate limits are the only ceiling: 180 requests per minute per connection on most plans, 600 on Business and Enterprise."
+  },
+  "watch_out": [
+   "Notion's docs do not state whether access tokens from the authorization-code flow expire. The token response schema has no expires_in for that grant. Store the pair Notion returns and handle refresh if a refresh token is present, rather than assuming either behaviour.",
+   "Redirect URI rules are not documented at all: no stated https requirement, no stated localhost policy, no stated exact-match rule. Test rather than assume.",
+   "Public connections act on behalf of the individual user who authorized them, so the token is tied to that user and each prospective user must run the flow themselves.",
+   "The Marketplace only accepts connections set to Any workspace. Internal connections and workspace-restricted OAuth integrations are not eligible."
+  ],
+  "tokens": {
+   "access": "Not stated in Notion's docs for the authorization-code grant. No expires_in field appears in that response schema.",
+   "refresh": "Supported. grant_type=refresh_token with HTTP Basic client credentials. Expiry not stated.",
+   "rotation": "A refresh returns a new access token and a new refresh token. Whether the old refresh token is invalidated immediately is not stated."
+  },
+  "rate_limits": "600 requests per minute per connection on Business and Enterprise, 180 on all other plans. A separate limit is shared across all of a workspace's connections. 429 with error code rate_limited and a Retry-After header; 529 service_overload is also retryable.",
+  "sources": [
+   {
+    "url": "https://developers.notion.com/docs/authorization",
+    "title": "Authorization",
+    "kind": "official",
+    "read": "2026-12-22"
+   },
+   {
+    "url": "https://developers.notion.com/reference/capabilities",
+    "title": "Capabilities",
+    "kind": "official",
+    "read": "2026-12-22"
+   },
+   {
+    "url": "https://developers.notion.com/guides/connections-and-tokens/public-integrations/overview",
+    "title": "Public integrations overview",
+    "kind": "official",
+    "read": "2026-12-22"
+   },
+   {
+    "url": "https://developers.notion.com/guides/connections-and-tokens/public-integrations/marketplace-listing",
+    "title": "Marketplace listing",
+    "kind": "official",
+    "read": "2026-12-22"
+   },
+   {
+    "url": "https://developers.notion.com/reference/request-limits",
+    "title": "Request limits",
+    "kind": "official",
+    "read": "2026-12-22"
+   }
+  ],
+  "evidence": {
+   "level": "docs-verified",
+   "tested": [
+    "The statement that Marketplace submission or review is not required to start authorization was read verbatim on Notion's authorization page.",
+    "The page-picker behaviour, including that it only displays pages the user has full access to, was read verbatim."
+   ],
+   "unverified": [
+    "Access token lifetime for the authorization-code flow is not documented.",
+    "Redirect URI rules are not documented.",
+    "Whether a public connection requires workspace owner rights to create is not documented, only the internal case is.",
+    "No privacy policy or support URL requirement appears on the listing pages we read, which is unusual enough to be worth confirming before relying on it."
+   ]
+  },
+  "generated": "curated",
+  "updated": "2026-12-22",
+  "runway": {
+   "class": "open",
+   "detail": "Notion states authorization can start as soon as credentials and a redirect URI exist. Marketplace review is optional.",
+   "trigger": null
+  }
+ },
+ {
+  "slug": "discord",
+  "name": "Discord",
+  "website": "https://discord.com/developers",
+  "category": "Communication",
+  "composio": {
+   "toolkit": "DISCORD",
+   "managed": true,
+   "note": "Discord and Discord Bot are both in Composio's managed OAuth directory as separate toolkits."
+  },
+  "tier": 2,
+  "gate": "soft-cap",
+  "verdict": "Plain user OAuth on Discord has no approval requirement at all. Bots are different, and the numbers are the whole story: an app must be verified once it is in 100 or more servers, and privileged intents, which include message content, must be toggled in the portal and then approved after verification. Separately, an app with more than 10,000 unique users who can see it requires review for continued access to privileged intents, re-applied annually. If your agent reads message content, that is the constraint to plan around.",
+  "headline": {
+   "to_test_connection": "15 min",
+   "to_public_launch": "Same day under thresholds",
+   "cost": "$0",
+   "review": "At 100 servers or 10k users"
+  },
+  "time": {
+   "first_connection": {
+    "value": "10 to 20 minutes",
+    "basis": "docs",
+    "note": "Register the application, copy client ID and secret, register a redirect URI."
+   },
+   "public_launch": {
+    "value": "Same day while under the thresholds",
+    "basis": "docs",
+    "note": "Discord publishes no turnaround for verification or privileged intent review. The verification help article was unreachable when we checked, so this guide does not quote a timeline."
+   }
+  },
+  "prereqs": [
+   "A Discord account and a registered application.",
+   "For a bot others can add: the Public Bot checkbox enabled.",
+   "For privileged intents: the intent toggled on the Bot page in the Developer Portal, and approval after verification once the app qualifies."
+  ],
+  "scope_ladder": [
+   {
+    "band": "Identity",
+    "scopes": [
+     "identify",
+     "email",
+     "guilds",
+     "connections"
+    ],
+    "unlocks": "Who the user is and which servers they are in",
+    "consequence": "No approval note in Discord's scope table.",
+    "tier": 1,
+    "gate": "none"
+   },
+   {
+    "band": "Bot install",
+    "scopes": [
+     "bot",
+     "applications.commands"
+    ],
+    "unlocks": "Adds the bot to a server the user has rights in",
+    "consequence": "No approval while under 100 servers. applications.commands is included by default with the bot scope.",
+    "tier": 1,
+    "gate": "none"
+   },
+   {
+    "band": "Privileged intents",
+    "scopes": [
+     "MESSAGE_CONTENT",
+     "GUILD_MEMBERS",
+     "GUILD_PRESENCES"
+    ],
+    "unlocks": "Reading message content, member lists, presence",
+    "consequence": "These are gateway intents rather than OAuth scopes. Toggle in the portal under 10,000 users; above that, review is required for continued access, re-applied annually. Passing an unapproved privileged intent closes the connection with close code 4014.",
+    "tier": 3,
+    "gate": "soft-cap"
+   },
+   {
+    "band": "Partner-only scopes",
+    "scopes": [
+     "dm_channels.read",
+     "identify.premium",
+     "applications.builds.upload",
+     "rpc.*",
+     "voice"
+    ],
+    "unlocks": "Direct message channels, premium status, RPC and voice",
+    "consequence": "Discord's table marks these as only available to approved partners. You inquire through a Discord account representative.",
+    "tier": 4,
+    "gate": "review-discretionary"
+   }
+  ],
+  "steps": [
+   {
+    "actor": "you",
+    "title": "Register the application",
+    "detail": "Create the application in the Developer Portal and retrieve the client ID and client secret. Register the redirect URI on the application.",
+    "url": "https://discord.com/developers/applications",
+    "time": "10 min"
+   },
+   {
+    "actor": "you",
+    "title": "Decide whether you need a bot at all",
+    "detail": "If your agent only needs to know who the user is and which servers they belong to, use user OAuth with identify and guilds and skip the entire bot verification track. Many agent use cases do not need a bot.",
+    "url": "https://docs.discord.com/developers/topics/oauth2",
+    "time": "30 min of design"
+   },
+   {
+    "actor": "you",
+    "title": "If you need a bot, mark it public",
+    "detail": "Discord's docs: if Public Bot is unchecked, only you can add the bot to servers. If marked public, anyone with your bot's URL can add it to servers in which they have proper permissions.",
+    "url": "https://docs.discord.com/developers/topics/oauth2",
+    "time": "2 min"
+   },
+   {
+    "actor": "you",
+    "title": "Toggle only the privileged intents you need",
+    "detail": "Bot page > Privileged Gateway Intents. Discord's wording is that you may only toggle privileged intents that your bot requires to function. Under 10,000 users you can simply enable them; above that, review is required.",
+    "url": "https://docs.discord.com/developers/events/gateway",
+    "time": "5 min"
+   },
+   {
+    "actor": "provider",
+    "title": "Verification at 100 servers, intent approval after",
+    "detail": "Verification is required for apps in 100 or more servers, and for verified apps the privileged intent must also be approved after the verification process. Verified bots have no maximum number of servers. Approved apps are notified annually to reapply.",
+    "url": "https://docs.discord.com/developers/events/gateway",
+    "time": "Not published"
+   }
+  ],
+  "blockers": [
+   {
+    "symptom": "The gateway connection closes immediately with code 4014.",
+    "cause": "You passed a privileged intent that has not been configured or approved for your app.",
+    "fix": "Toggle the intent in the Developer Portal. If the app qualifies for verification, it must also be approved for the intent before it can be used."
+   },
+   {
+    "symptom": "Your bot cannot be added to a 101st server.",
+    "cause": "Verification is required for apps in 100 or more servers.",
+    "fix": "Start verification well before you reach 100. Discord publishes no turnaround, and we could not read the verification article because it returned HTTP 403, so treat the timeline as unknown and front-load it."
+   },
+   {
+    "symptom": "Requesting a scope produces an error or odd behaviour.",
+    "cause": "Discord's docs warn that some scopes require approval, and requesting them without approval may cause errors or undocumented behaviour in the OAuth2 flow.",
+    "fix": "Check the scope table for the partner-only note before requesting. For those, speak to a Discord account representative."
+   },
+   {
+    "symptom": "Users must re-authorize when their token expires.",
+    "cause": "The implicit grant returns no refresh token.",
+    "fix": "Use the authorization code flow with PKCE, which Discord recommends for production."
+   }
+  ],
+  "ship_today": {
+   "strategy": "If user OAuth is enough, ship immediately with no thresholds in play. If you need a bot, ship public and enable only the privileged intents you require; under 100 servers and 10,000 users nothing is reviewed.",
+   "ceiling": "100 servers triggers verification. 10,000 unique users who can see the app triggers privileged intent review, renewed annually."
+  },
+  "watch_out": [
+   "Bots are added to servers through the OAuth2 API and cannot accept normal invites.",
+   "Revoking a token revokes any active access or refresh tokens associated with that authorization.",
+   "An invalid request ban applies at 10,000 responses of 401, 403 or 429 per 10 minutes. A buggy retry loop can get your app blocked.",
+   "Discord says rate limits should not be hard coded into your app."
+  ],
+  "tokens": {
+   "access": "Returned as expires_in. Discord's example shows 604800 (7 days), presented as an example rather than a guarantee.",
+   "refresh": "Supported via grant_type=refresh_token. Lifetime not stated.",
+   "rotation": "Not stated in the docs."
+  },
+  "rate_limits": "50 requests per second globally per bot or user, not per route. Interaction endpoints are exempt from the global limit. 120 gateway events per connection every 60 seconds, and 1,000 IDENTIFY calls per 24 hours. Invalid request ban at 10,000 per 10 minutes.",
+  "sources": [
+   {
+    "url": "https://docs.discord.com/developers/topics/oauth2",
+    "title": "OAuth2",
+    "kind": "official",
+    "read": "2026-12-22"
+   },
+   {
+    "url": "https://docs.discord.com/developers/events/gateway",
+    "title": "Gateway, including privileged intents",
+    "kind": "official",
+    "read": "2026-12-22"
+   },
+   {
+    "url": "https://docs.discord.com/developers/topics/rate-limits",
+    "title": "Rate limits",
+    "kind": "official",
+    "read": "2026-12-22"
+   }
+  ],
+  "evidence": {
+   "level": "partial",
+   "tested": [
+    "The 100-server verification requirement and the privileged intent approval rule were read verbatim on Discord's gateway page.",
+    "The 10,000 user threshold for privileged intent review and the annual reapplication were read verbatim.",
+    "The partner-only scope list was read verbatim from the OAuth2 scope table."
+   ],
+   "unverified": [
+    "Discord's verification help article returned HTTP 403, so the verification criteria, what the process involves and its turnaround are all unverified here.",
+    "Redirect URI rules are not documented: no stated https requirement, localhost policy or exact-match rule.",
+    "Access token lifetime is only shown as an example value.",
+    "Refresh token rotation is not documented.",
+    "Whether a privacy policy or Developer Program membership is required is not stated."
+   ]
+  },
+  "generated": "curated",
+  "updated": "2026-12-22",
+  "runway": {
+   "class": "capped",
+   "detail": "User OAuth is ungated. A bot hits verification at 100 servers, and privileged intents such as message content need review above 10,000 users, renewed annually.",
+   "trigger": "100 servers / 10,000 users"
+  }
+ },
+ {
+  "slug": "dropbox",
+  "name": "Dropbox",
+  "website": "https://www.dropbox.com",
+  "category": "Storage",
+  "composio": {
+   "toolkit": "DROPBOX",
+   "managed": true,
+   "note": "Dropbox is in Composio's managed OAuth directory, which sidesteps the development-status user ceiling described below entirely."
+  },
+  "tier": 2,
+  "gate": "soft-cap",
+  "verdict": "Dropbox is the clearest example of a provider that lets you start freely and then stops you at a number. A new app has development status and can link up to 500 users in total, but the moment it links 50 users you have two weeks to apply for and receive production approval before new links are frozen. The freeze is not reversible by unlinking users. Review does not even begin until you reach 50 linked users, so you cannot get approved early by being organized.",
+  "headline": {
+   "to_test_connection": "20 min",
+   "to_public_launch": "Blocked at 50 users until approved",
+   "cost": "$0",
+   "review": "Production approval"
+  },
+  "time": {
+   "first_connection": {
+    "value": "15 to 30 minutes",
+    "basis": "docs",
+    "note": "Create the app, pick the access type, select scopes, add the redirect URI."
+   },
+   "public_launch": {
+    "value": "Not stated by Dropbox",
+    "basis": "docs",
+    "note": "Dropbox says the app 'will be reviewed soon after linking 50 Dropbox users' but publishes no turnaround figure. Plan for the two-week window to be the binding constraint and submit as soon as you are eligible."
+   }
+  },
+  "prereqs": [
+   "A Dropbox account.",
+   "An app icon on the Branding tab, required before applying for production.",
+   "A clear privacy policy specific to your app.",
+   "A detailed written description of how your app uses the API. Dropbox's guidance is explicit: 'When submitting an application, please be descriptive!'"
+  ],
+  "scope_ladder": [
+   {
+    "band": "App folder",
+    "scopes": [
+     "files.content.read",
+     "files.content.write"
+    ],
+    "unlocks": "Read and write inside a single folder created for your app",
+    "consequence": "Chosen at creation. The least invasive option and the easiest to justify at production review, which checks that you do not request an unnecessarily broad permission for the functionality provided.",
+    "tier": 1,
+    "gate": "none"
+   },
+   {
+    "band": "Full Dropbox",
+    "scopes": [
+     "files.metadata.read",
+     "files.content.read",
+     "sharing.write"
+    ],
+    "unlocks": "The user's entire Dropbox",
+    "consequence": "Also chosen at creation. Required for extensions. Expect the production reviewer to ask why app folder access is not enough.",
+    "tier": 2,
+    "gate": "soft-cap"
+   },
+   {
+    "band": "Team scopes",
+    "scopes": [
+     "team_data.member",
+     "members.read",
+     "team_info.read"
+    ],
+    "unlocks": "Business API access at the team level",
+    "consequence": "The resulting token belongs to the team rather than the authorizing administrator. Generating a token is disabled unless you are a team admin.",
+    "tier": 3,
+    "gate": "per-customer-admin"
+   }
+  ],
+  "steps": [
+   {
+    "actor": "you",
+    "title": "Create a scoped app and choose the access type carefully",
+    "detail": "In the App Console create a scoped app and choose App Folder or Full Dropbox. This decides how much of the user's Dropbox you can ever see. Legacy Business app types can no longer be selected for new apps.",
+    "url": "https://www.dropbox.com/developers/console/apps",
+    "time": "10 min"
+   },
+   {
+    "actor": "you",
+    "title": "Select scopes and register the redirect URI",
+    "detail": "Scopes go on the Permissions tab; saved permission changes do not affect tokens that already exist. Redirect URIs go on the Settings tab and must match exactly. All redirect URIs must be HTTPS except localhost, and even localhost must be listed if you use it for testing.",
+    "url": "https://docs.dropboxapi.com/dropbox-api/docs/oauth",
+    "time": "10 min"
+   },
+   {
+    "actor": "you",
+    "title": "Request long-lived access explicitly",
+    "detail": "Pass token_access_type=offline on the authorization URL to receive a short-lived access token plus a long-lived refresh token. Without it you get only a short-lived token. Legacy long-lived access tokens are deprecated.",
+    "url": "https://docs.dropboxapi.com/dropbox-api/docs/get-started/authorization",
+    "time": "15 min of engineering"
+   },
+   {
+    "actor": "you",
+    "title": "Enable additional users while in development",
+    "detail": "Settings > App configuration > Enable additional users. In development the app works identically to a production app but can only link up to 500 total Dropbox users.",
+    "url": "https://docs.dropboxapi.com/dropbox-api/docs/developer-resources/developer-guide",
+    "time": "5 min"
+   },
+   {
+    "actor": "you",
+    "title": "Watch the 50-user trigger and apply immediately",
+    "detail": "Once your app links 50 Dropbox users you have two weeks to apply for and receive production status before new links are frozen, regardless of whether you have 50 or 500 users. Apply for production on the Settings tab as soon as you cross it. There is a 'Request early review' field if you can supply evidence.",
+    "url": "https://docs.dropboxapi.com/dropbox-api/docs/developer-resources/developer-guide",
+    "time": "1 hour to prepare"
+   },
+   {
+    "actor": "provider",
+    "title": "Production review",
+    "detail": "Dropbox reviews the app against its branding guidelines and terms and checks that permissions are not unnecessarily broad. It states the app will be rejected if it does not follow the guidelines. After approval any number of users can link, but you can no longer change the app's name.",
+    "url": "https://docs.dropboxapi.com/dropbox-api/docs/developer-resources/developer-guide",
+    "time": "Not stated"
+   }
+  ],
+  "blockers": [
+   {
+    "symptom": "New users cannot link your app and you are nowhere near 500 users.",
+    "cause": "You passed 50 linked users more than two weeks ago without receiving production approval, so linking is frozen.",
+    "fix": "Dropbox is explicit that the only way to unfreeze is to apply for and receive production status, and that unlinking all your users will not unfreeze it. Apply the day you cross 50."
+   },
+   {
+    "symptom": "You want to be approved before launching and cannot start the process.",
+    "cause": "Dropbox does not review an app until it has linked at least 50 users.",
+    "fix": "You cannot front-load this. Plan the launch so you reach 50 users deliberately and early, with branding, icon and privacy policy already in place, then submit the same day. Use the 'Request early review' field with evidence if you have a hard launch date."
+   },
+   {
+    "symptom": "Pre-built components work but your own OAuth calls are blocked.",
+    "cause": "Chooser, Saver and Embedder do not require production approval the way other permissions do.",
+    "fix": "If your use case fits a pre-built component, it bypasses this whole process."
+   },
+   {
+    "symptom": "You need Full Dropbox but created an App Folder app.",
+    "cause": "Access type is chosen at creation.",
+    "fix": "Dropbox's docs do not state whether it can be changed afterwards, so plan to create a new app and migrate users. Commonly reported as unchangeable, but that is not documented."
+   }
+  ],
+  "ship_today": {
+   "strategy": "Launch in development status. It behaves exactly like production for your first 50 users, which is enough for a private beta, a demo, or an internal tool. Have branding, the icon, the privacy policy and your API-usage description written before you launch so the production application takes an hour rather than a week.",
+   "ceiling": "50 linked users starts a two-week clock. 500 linked users is the absolute development ceiling."
+  },
+  "watch_out": [
+   "Once your app has production status you cannot change its name. Pick the final name before applying.",
+   "Dropbox lists categories of app it will not approve, including file sharing networks and anything facilitating copyright infringement.",
+   "Refresh tokens do not expire automatically and can be reused repeatedly, so a refresh call does not return a new refresh token. This is the opposite of Atlassian and Airtable, so do not write one shared refresh handler that assumes rotation."
+  ],
+  "tokens": {
+   "access": "Short-lived. The docs return the lifetime in expires_in and show 14400 (4 hours) as an example only.",
+   "refresh": "Valid indefinitely until revoked, unless you set refresh_token_expiration_seconds.",
+   "rotation": "None. A refresh does not return a new refresh token because refresh tokens do not expire automatically and can be reused."
+  },
+  "rate_limits": "Not stated on the OAuth or developer guide pages we read.",
+  "sources": [
+   {
+    "url": "https://docs.dropboxapi.com/dropbox-api/docs/oauth",
+    "title": "OAuth guide",
+    "kind": "official",
+    "read": "2026-12-22"
+   },
+   {
+    "url": "https://docs.dropboxapi.com/dropbox-api/docs/developer-resources/developer-guide",
+    "title": "Developer guide, including Production approval",
+    "kind": "official",
+    "read": "2026-12-22"
+   },
+   {
+    "url": "https://docs.dropboxapi.com/dropbox-api/docs/get-started/authorization",
+    "title": "Authorization",
+    "kind": "official",
+    "read": "2026-12-22"
+   }
+  ],
+  "evidence": {
+   "level": "docs-verified",
+   "tested": [
+    "The 50-user trigger, the two-week window, the 500-user development ceiling and the statement that unlinking will not unfreeze an app were all read verbatim in Dropbox's developer guide."
+   ],
+   "unverified": [
+    "Production review turnaround is not published by Dropbox.",
+    "Whether App Folder versus Full Dropbox can be changed after creation is not stated in the docs, despite being widely described as fixed.",
+    "Rate limits are not stated on the pages we read."
+   ]
+  },
+  "generated": "curated",
+  "updated": "2026-12-22",
+  "runway": {
+   "class": "capped",
+   "detail": "Development status behaves exactly like production until your 50th linked user, which starts a two-week countdown to a hard freeze on new links.",
+   "trigger": "50 linked users"
+  }
+ },
+ {
+  "slug": "hubspot",
+  "name": "HubSpot",
+  "website": "https://developers.hubspot.com",
+  "category": "CRM",
+  "composio": {
+   "toolkit": "HUBSPOT",
+   "managed": true,
+   "note": "HubSpot is in Composio's managed OAuth directory."
+  },
+  "tier": 2,
+  "gate": "soft-cap",
+  "verdict": "Customers can install an unreviewed HubSpot app, but they have to type 'I accept the risk' to do it, which kills conversion. Removing that banner means either verifying your domain, which downgrades the warning rather than removing it, or passing Marketplace review. The sharper problem is that HubSpot scopes are gated by the customer's product tier: if your app includes a scope their account does not have, installation fails outright, and the error lands on the customer rather than on you.",
+  "headline": {
+   "to_test_connection": "30 min",
+   "to_public_launch": "Same day with a warning banner",
+   "cost": "$0",
+   "review": "Only to remove the banner"
+  },
+  "time": {
+   "first_connection": {
+    "value": "20 to 40 minutes",
+    "basis": "docs",
+    "note": "Create the app, set scopes and redirect URLs."
+   },
+   "public_launch": {
+    "value": "Same day with warnings. Marketplace review turnaround is not published.",
+    "basis": "docs",
+    "note": "HubSpot publishes only that unpublish requests are processed within 10 business days. It does not publish a review turnaround."
+   }
+  },
+  "prereqs": [
+   "A HubSpot developer account. Super Admin rights are required to update and submit an app listing.",
+   "For Marketplace: a demo video, up to eight screenshots, an 800x800 icon, support email and languages, and links to Terms of Service and a Privacy Policy.",
+   "Users installing your app must be a Super Admin or have HubSpot Marketplace Access permissions."
+  ],
+  "scope_ladder": [
+   {
+    "band": "Default",
+    "scopes": [
+     "oauth"
+    ],
+    "unlocks": "Baseline",
+    "consequence": "Added by default to all apps.",
+    "tier": 1,
+    "gate": "none"
+   },
+   {
+    "band": "Standard CRM",
+    "scopes": [
+     "crm.objects.contacts.read",
+     "crm.objects.companies.read",
+     "crm.objects.deals.read"
+    ],
+    "unlocks": "Core CRM objects",
+    "consequence": "Available to all account tiers. Safe to make required.",
+    "tier": 1,
+    "gate": "none"
+   },
+   {
+    "band": "Tier-gated",
+    "scopes": [
+     "crm.objects.custom.read",
+     "crm.objects.contacts.sensitive.read",
+     "crm.objects.leads.read",
+     "analytics.behavioral_events.send"
+    ],
+    "unlocks": "Custom objects, sensitive properties, leads, behavioural events",
+    "consequence": "Each requires a specific product tier. Custom objects and sensitive contact properties are Enterprise only. Leads needs Sales Hub Professional or Enterprise. If included as required, installation fails for every account below that tier.",
+    "tier": 3,
+    "gate": "plan-gate"
+   },
+   {
+    "band": "Highly sensitive",
+    "scopes": [
+     "crm.objects.contacts.highly_sensitive.read",
+     "crm.objects.companies.highly_sensitive.read"
+    ],
+    "unlocks": "Highly sensitive property data",
+    "consequence": "Enterprise only. Note the inconsistency: the equivalent ticket scopes are listed as available to all accounts.",
+    "tier": 3,
+    "gate": "plan-gate"
+   }
+  ],
+  "steps": [
+   {
+    "actor": "you",
+    "title": "Use the current developer platform, not legacy apps",
+    "detail": "As of June 23, 2026, legacy public apps can no longer be created. Older tutorials and much of the indexed documentation describe the legacy flow. Start from the developer platform docs.",
+    "url": "https://developers.hubspot.com/docs/apps/developer-platform/build-apps/create-an-app",
+    "time": "15 min"
+   },
+   {
+    "actor": "you",
+    "title": "Split scopes into required and optional",
+    "detail": "This is the most important decision on HubSpot. Optional scopes are automatically dropped from the authorization request if the user selects an account that does not have access to that tool. Required scopes cause an outright error. Put every tier-gated scope in optional_scope and degrade gracefully.",
+    "url": "https://developers.hubspot.com/docs/apps/legacy-apps/authentication/scopes",
+    "time": "1 hour"
+   },
+   {
+    "actor": "you",
+    "title": "Set redirect URLs",
+    "detail": "The URL must use https in production, though http is allowed for localhost testing, and you must use a domain because IP addresses are not supported. Multiple redirect URLs are allowed.",
+    "url": "https://developers.hubspot.com/docs/guides/apps/authentication/working-with-oauth",
+    "time": "10 min"
+   },
+   {
+    "actor": "you",
+    "title": "Verify your domain to soften the warning",
+    "detail": "Domain verification uses DNS TXT records and changes the install banner from 'has not been verified' to 'has not been reviewed or approved by HubSpot'. You can only have one verified domain per account. It is not required if the app is listed on the Marketplace.",
+    "url": "https://developers.hubspot.com/docs/guides/apps/public-apps/overview",
+    "time": "1 day including DNS propagation"
+   },
+   {
+    "actor": "provider",
+    "title": "Marketplace review, to remove the banner entirely",
+    "detail": "The HubSpot Ecosystem Quality team reviews the submission and follows up by email with an approval or rejection. Listed apps show no warning banner. Turnaround is not published.",
+    "url": "https://developers.hubspot.com/docs/apps/developer-platform/list-apps/listing-your-app/listing-your-app",
+    "time": "Not published"
+   }
+  ],
+  "blockers": [
+   {
+    "symptom": "Customers abandon the install screen.",
+    "cause": "An unverified app shows a warning banner and the user must type 'I accept the risk' to connect.",
+    "fix": "Verify your domain first, which is cheap and downgrades the wording, then pursue a listing. Do not assume the install flow converts before you have seen the banner yourself."
+   },
+   {
+    "symptom": "A customer gets an error installing your app and you cannot reproduce it.",
+    "cause": "Your app includes a required scope their account tier does not have. HubSpot's docs: users will get an error if they try to install your app in an account that does not have access to an included scope.",
+    "fix": "Move every tier-gated scope to optional_scope. Test against a free HubSpot account, not only your developer account, which may have elevated access."
+   },
+   {
+    "symptom": "Your app has access the user should not have.",
+    "cause": "HubSpot states that access tokens reflect the scopes requested from the app and do not reflect the permissions or limitations of what a user can do.",
+    "fix": "Enforce the user's own permissions in your own layer. Do not rely on the token to do it."
+   },
+   {
+    "symptom": "The app does not appear on the customer's Connected Apps page.",
+    "cause": "An app will not appear there until the initial access and refresh tokens are created.",
+    "fix": "Expected behaviour, not a bug. Complete the token exchange before telling the user they are connected."
+   }
+  ],
+  "ship_today": {
+   "strategy": "Create the app, put tier-gated scopes in optional_scope, verify your domain, and ship. Customers can install today. The banner costs conversion but blocks nothing.",
+   "ceiling": "The warning banner until you are listed, and whatever share of prospects refuse to type 'I accept the risk'."
+  },
+  "watch_out": [
+   "On February 16, 2027, HubSpot deprecates v1 of the OAuth API. If you build against the legacy v1 guide you are building against something with a published end date.",
+   "Deleting a refresh token on uninstall does not delete access tokens generated from it.",
+   "Only one verified domain is allowed per developer account, which is awkward if you ship multiple products."
+  ],
+  "tokens": {
+   "access": "Short-lived. Read expires_in; the documented example shows 1800 seconds.",
+   "refresh": "Lifetime not stated in the docs.",
+   "rotation": "Not stated. The response example shows a single refresh token with no rotation rule given."
+  },
+  "rate_limits": "Not verified. The usage-details documentation page returned HTTP 404 when we tried to read it.",
+  "sources": [
+   {
+    "url": "https://developers.hubspot.com/docs/guides/apps/authentication/working-with-oauth",
+    "title": "Working with OAuth",
+    "kind": "official",
+    "read": "2026-12-22"
+   },
+   {
+    "url": "https://developers.hubspot.com/docs/guides/apps/public-apps/overview",
+    "title": "Public apps overview",
+    "kind": "official",
+    "read": "2026-12-22"
+   },
+   {
+    "url": "https://developers.hubspot.com/docs/apps/legacy-apps/authentication/scopes",
+    "title": "Scopes",
+    "kind": "official",
+    "read": "2026-12-22"
+   },
+   {
+    "url": "https://developers.hubspot.com/docs/apps/developer-platform/list-apps/listing-your-app/listing-your-app",
+    "title": "Listing your app",
+    "kind": "official",
+    "read": "2026-12-22"
+   },
+   {
+    "url": "https://developers.hubspot.com/docs/api-reference/legacy/authentication/oauth-tokens/v1/guide",
+    "title": "OAuth tokens v1 guide",
+    "kind": "official",
+    "read": "2026-12-22"
+   }
+  ],
+  "evidence": {
+   "level": "partial",
+   "tested": [
+    "The three-level verification banner behaviour and the 'I accept the risk' requirement were read verbatim.",
+    "The tier-gated scope list and the different handling of required versus optional scopes were read verbatim from the scopes page.",
+    "The June 23, 2026 end of legacy public app creation was read verbatim."
+   ],
+   "unverified": [
+    "The two documentation URLs most commonly cited for HubSpot OAuth now serve legacy content. The current developer-platform create-app and OAuth pages were not read, so the current creation flow and required fields are unverified.",
+    "Rate limits could not be verified: the usage page returned 404.",
+    "Marketplace review turnaround is not published.",
+    "Refresh token lifetime and rotation are not documented.",
+    "Part of the scopes table was read via a model summary rather than verbatim; the marketing, hubdb and transactional-email tier requirements come from that summary."
+   ]
+  },
+  "generated": "curated",
+  "updated": "2026-12-22",
+  "runway": {
+   "class": "capped",
+   "detail": "Installs work immediately, but every one shows a warning the user must clear by typing 'I accept the risk' until you are listed.",
+   "trigger": "a typed ‘I accept the risk’ on every install until you are listed",
+   "trigger_kind": "condition"
+  }
+ },
+ {
+  "slug": "slack",
+  "name": "Slack",
+  "website": "https://slack.com",
+  "category": "Communication",
+  "composio": {
+   "toolkit": "SLACK",
+   "managed": true,
+   "note": "Composio manages two Slack apps, Standard and Legacy, selected with managed_app_id, and they differ in rate limits and triggers. Read the IDs from the API rather than hardcoding them. For Slack specifically the managed app is worth taking seriously, because Composio's app is already through Marketplace review and yours will not be."
+  },
+  "tier": 2,
+  "gate": "soft-cap",
+  "verdict": "Slack looks easy and then charges you later. Flipping on public distribution lets any workspace install your app today with no review at all. The catch is that unlisted apps created after May 29, 2025 get Tier 1 rate limits on conversations.history, one request per minute with a maximum of 15 messages per call, which is unusable for most agents that read channel history. Fixing that means a Marketplace listing, and you cannot even submit until your app is installed on 10 or more active workspaces, after which functional review takes up to 10 weeks.",
+  "headline": {
+   "to_test_connection": "30 min",
+   "to_public_launch": "1 day unlisted, 3 to 6 months listed",
+   "cost": "$0",
+   "review": "Only for Marketplace"
+  },
+  "time": {
+   "first_connection": {
+    "value": "20 to 40 minutes",
+    "basis": "docs",
+    "note": "Create the app, add bot scopes, install to your own workspace. Nothing blocks this."
+   },
+   "public_launch": {
+    "value": "Same day unlisted. 3 to 6 months to be listed.",
+    "basis": "docs",
+    "note": "Marketplace timeline is the sum of a real constraint and two stated windows: reaching 10 active workspaces on your own, then up to 10 business days for preliminary feedback, then up to 10 weeks for functional review of a new submission."
+   }
+  },
+  "prereqs": [
+   "A Slack workspace to develop in. The workspace you pick at creation becomes the development workspace.",
+   "HTTPS on every public URL. Slack requires SSL for OAuth redirect URLs, interactivity request URLs, options load URLs and Events API request URLs on any app open to other workspaces.",
+   "For Marketplace only: a privacy policy, a publicly accessible landing page, a support contact with a 2 business day reply expectation, a 1600x1000 listing image, and a demo video showing install, OAuth, end to end use and uninstall.",
+   "For Marketplace only: installs on 10 or more workspaces that were active in the past 28 days."
+  ],
+  "scope_ladder": [
+   {
+    "band": "Bot basics",
+    "scopes": [
+     "chat:write",
+     "commands",
+     "users:read",
+     "im:write"
+    ],
+    "unlocks": "Post messages, slash commands, read the user directory",
+    "consequence": "No scrutiny. Works unlisted with full rate limits on these methods.",
+    "tier": 1,
+    "gate": "none"
+   },
+   {
+    "band": "Channel reading",
+    "scopes": [
+     "channels:history",
+     "groups:history",
+     "im:history",
+     "mpim:history"
+    ],
+    "unlocks": "Read message content in conversations the app is in",
+    "consequence": "This is the scope band that makes or breaks a Slack agent. Unlisted apps get Tier 1 on conversations.history: 1 request per minute, max limit 15. Marketplace apps get Tier 3: 50+ per minute, max limit 999.",
+    "tier": 2,
+    "gate": "rate-limited"
+   },
+   {
+    "band": "User token scopes",
+    "scopes": [
+     "search:read",
+     "user-token :history scopes"
+    ],
+    "unlocks": "Act as the installing user, search workspace content",
+    "consequence": "Slack's guidelines say they are 'unlikely to approve broad access to workspace message/file data (e.g. user token *:history scopes) without a clear use case' and will return submissions where user token scopes are used unnecessarily.",
+    "tier": 3,
+    "gate": "review-discretionary"
+   },
+   {
+    "band": "Admin scopes",
+    "scopes": [
+     "admin.*"
+    ],
+    "unlocks": "Workspace and org administration",
+    "consequence": "Slack says they are 'unlikely to approve use of admin* scopes by apps submitting to the Slack Marketplace who are not part of our partner program'.",
+    "tier": 3,
+    "gate": "review-discretionary"
+   }
+  ],
+  "steps": [
+   {
+    "actor": "you",
+    "title": "Create the app",
+    "detail": "Create New App, pick features or a manifest, enter the App Name, and select the workspace you will develop in. Only the name and development workspace are required. You can distribute to other workspaces later.",
+    "url": "https://api.slack.com/apps?new_app=1",
+    "time": "5 min"
+   },
+   {
+    "actor": "you",
+    "title": "Add bot token scopes, not user token scopes",
+    "detail": "OAuth & Permissions > Bot Token Scopes. Slack's own guidance is that in general you add scopes to your bot token, not your user token. Scopes are additive and there is no way to remove a scope from an existing token without revoking it entirely, so get this right before users install.",
+    "url": "https://docs.slack.dev/reference/scopes",
+    "time": "10 min"
+   },
+   {
+    "actor": "you",
+    "title": "Set the redirect URL",
+    "detail": "Slack is unusually forgiving here: the redirect_uri must match or be a subdirectory of a configured Redirect URL. It must use HTTPS and cannot contain an anchor. If you configure more than one, you must send redirect_url in both the authorize and access steps.",
+    "url": "https://docs.slack.dev/authentication/installing-with-oauth",
+    "time": "5 min"
+   },
+   {
+    "actor": "you",
+    "title": "Activate public distribution",
+    "detail": "Manage Distribution > Share Your App with Other Workspaces > complete the checklist > Activate Public Distribution. You get an Add to Slack button and a shareable URL, and any other workspace can install. No review happens at this point.",
+    "url": "https://docs.slack.dev/app-management/distribution",
+    "time": "10 min"
+   },
+   {
+    "actor": "you",
+    "title": "Decide whether your agent can live with Tier 1 history",
+    "detail": "If your agent reads channel history, test against the unlisted limits before you build on them: 1 conversations.history request per minute and 15 messages per response. If that is not enough, your launch plan now includes a Marketplace listing, so start the 10-workspace clock early.",
+    "url": "https://docs.slack.dev/reference/methods/conversations.history",
+    "time": "1 hour of testing"
+   },
+   {
+    "actor": "provider",
+    "title": "Marketplace review, if you need it",
+    "detail": "Preliminary review checks listing info, scope justifications and the OAuth install, with feedback generally up to 10 business days. Functional review has a reviewer test the app and takes up to 10 weeks for new submissions, 6 weeks for resubmitted changes. Slack states it cannot skip or accelerate review.",
+    "url": "https://docs.slack.dev/slack-marketplace/slack-marketplace-review-guide",
+    "time": "Up to 10 weeks"
+   }
+  ],
+  "blockers": [
+   {
+    "symptom": "conversations.history returns only 15 messages no matter what limit you pass, and 429s after one call a minute.",
+    "cause": "Your app is unlisted and was created after May 29, 2025, or is a new install of an older app after that date. Those get Tier 1 instead of Tier 3 and a maximum limit of 15.",
+    "fix": "There is no configuration fix. The documented paths are: get listed in the Marketplace, which restores Tier 3 and keeps it even if later delisted, or redesign around the Events API, which allows 30,000 deliveries per workspace per app per 60 minutes, so you accumulate messages as they arrive instead of backfilling history."
+   },
+   {
+    "symptom": "You want to submit to the Marketplace and the submit button is unavailable.",
+    "cause": "Slack blocks submission until the app is installed on 10 or more active workspaces, where active means used in the past 28 days.",
+    "fix": "This is a distribution problem before it is a review problem. Ship unlisted first and acquire 10 real workspaces, which is the thing most teams do not plan for. Budget that time separately from review time."
+   },
+   {
+    "symptom": "unapproved_scope error.",
+    "cause": "The requested scopes are either still in review or were never submitted for review.",
+    "fix": "Check the scopes on the published app settings rather than the development settings. After publication the live version of your app is locked and substantial changes require resubmission."
+   },
+   {
+    "symptom": "scope_not_allowed_on_enterprise.",
+    "cause": "An Enterprise Grid org install requested scopes that are not org-compatible. The 'bot' scope is specifically listed as non-org-compatible.",
+    "fix": "Remove org-incompatible scopes before attempting an org-level install, and request the org install by passing the organization ID (E...) as the team parameter. Upgrading an existing workspace install may require an Org Owner or Org Admin."
+   },
+   {
+    "symptom": "Users in a workspace cannot install your app at all.",
+    "cause": "That workspace has enabled admin approval requirements for apps.",
+    "fix": "Nothing you can change. Users can request installation through Slack's guided interface and an admin approves. Say so in your onboarding copy."
+   },
+   {
+    "symptom": "Deactivating public distribution silently breaks your customers.",
+    "cause": "Turning it off removes the app from every workspace that installed it, except the original development workspace.",
+    "fix": "Treat the toggle as one-way once you have users."
+   }
+  ],
+  "ship_today": {
+   "strategy": "Activate public distribution and ship unlisted. Real workspaces can install today with no review. Design the agent around the Events API rather than history backfill so the Tier 1 limits do not matter, and start counting toward 10 active workspaces from day one.",
+   "ceiling": "Tier 1 rate limits on conversations.history and conversations.replies with a 15-message cap, no Real-time Search API, and no Slack MCP server. Those three are Marketplace-only."
+  },
+  "watch_out": [
+   "Token rotation is irreversible. Once turned on it cannot be turned off, and access tokens then expire every 12 hours. Refresh tokens are designed to be used once, and keeping more than 2 active tokens causes the oldest to be revoked.",
+   "Marketplace apps keep Tier 3 rate limits even after being delisted, which makes an early listing more valuable than it looks.",
+   "Reviewers cannot access any Slack workspace, even one you create for testing, so your demo video and third-party test credentials are the only way they see your app work.",
+   "The Slack Marketplace Agreement takes effect when you submit for review, not when you create the app.",
+   "Internal apps, Marketplace apps, and installs that predate May 29, 2025 all keep Tier 3. Only new unlisted installs are throttled, which is why older tutorials do not mention this at all."
+  ],
+  "tokens": {
+   "access": "Bot tokens (xoxb-) and user tokens (xoxp-) do not expire without rotation. With token rotation enabled they expire every 12 hours (43,200 seconds).",
+   "refresh": "Only exist with rotation enabled. Designed to be used once; persist the new one on every refresh.",
+   "rotation": "One-way switch. oauth.v2.exchange converts a long-lived token to rotatable tokens, but you cannot exchange the same access token for a refresh token more than once."
+  },
+  "rate_limits": "Per method, per workspace, per app, per minute. Tier 1 is 1+ per minute, Tier 2 is 20+, Tier 3 is 50+, Tier 4 is 100+. All Slack plans get the same tier for a given method. Events API allows 30,000 deliveries per workspace per app per 60 minutes. Posting is about 1 message per second per channel.",
+  "sources": [
+   {
+    "url": "https://docs.slack.dev/authentication/installing-with-oauth",
+    "title": "Installing with OAuth",
+    "kind": "official",
+    "read": "2026-12-22"
+   },
+   {
+    "url": "https://docs.slack.dev/app-management/distribution",
+    "title": "Distributing your app",
+    "kind": "official",
+    "read": "2026-12-22"
+   },
+   {
+    "url": "https://docs.slack.dev/slack-marketplace/slack-marketplace-review-guide",
+    "title": "Slack Marketplace review guide",
+    "kind": "official",
+    "read": "2026-12-22"
+   },
+   {
+    "url": "https://docs.slack.dev/slack-marketplace/slack-marketplace-app-guidelines-and-requirements",
+    "title": "Marketplace submission guidelines and requirements",
+    "kind": "official",
+    "read": "2026-12-22"
+   },
+   {
+    "url": "https://docs.slack.dev/reference/methods/conversations.history",
+    "title": "conversations.history",
+    "kind": "official",
+    "read": "2026-12-22"
+   },
+   {
+    "url": "https://docs.slack.dev/apis/web-api/rate-limits",
+    "title": "Rate limits",
+    "kind": "official",
+    "read": "2026-12-22"
+   },
+   {
+    "url": "https://docs.slack.dev/authentication/using-token-rotation",
+    "title": "Using token rotation",
+    "kind": "official",
+    "read": "2026-12-22"
+   },
+   {
+    "url": "https://docs.slack.dev/enterprise/organization-ready-apps",
+    "title": "Org ready apps",
+    "kind": "official",
+    "read": "2026-12-22"
+   }
+  ],
+  "evidence": {
+   "level": "docs-verified",
+   "tested": [
+    "The unlisted-app rate limit rule and its May 29, 2025 cutoff were read directly on the conversations.history reference page, not inferred from blog posts.",
+    "The 10-active-workspace submission prerequisite was read on the Marketplace guidelines page."
+   ],
+   "unverified": [
+    "Whether localhost redirect URLs are permitted is not stated in Slack's docs.",
+    "How many redirect URLs an app may configure is not stated.",
+    "The 'advanced security review at any point after submission' line came from a model summary of the guidelines page rather than verbatim text, so treat the exact wording as unconfirmed.",
+    "No paid Slack plan requirement is stated for distribution, but the docs are silent rather than explicit."
+   ]
+  },
+  "generated": "curated",
+  "updated": "2026-12-22",
+  "runway": {
+   "class": "capped",
+   "detail": "Public distribution needs no review, but unlisted apps created after 29 May 2025 get one conversations.history call per minute with a 15 message cap. Marketplace listing fixes it and cannot be submitted until 10 workspaces already use the app.",
+   "trigger": "10 workspaces before you may even submit",
+   "trigger_kind": "condition"
+  }
+ },
+ {
+  "slug": "xero",
+  "name": "Xero",
+  "website": "https://developer.xero.com",
+  "category": "Finance",
+  "composio": {
+   "toolkit": null,
+   "managed": false,
+   "note": "Xero does not appear in Composio's managed OAuth directory as captured on 2026-12-22, so there is no managed app to fall back on here. The OAuth app, the monthly plan fee, the certification and the annual security assessment are all yours. This is the shape of the problem for the roughly 930 toolkits outside the managed list, and it is why the managed list is worth checking before you estimate anything."
+  },
+  "tier": 2,
+  "gate": "paid-plan",
+  "verdict": "Xero is the provider where the gate is money and a published price list rather than a review queue. Five organisations can connect today, free, with no review of any kind. Fifty costs $35 AUD a month. One thousand requires app certification, and the security self-assessment that Xero says to complete before you reach that number caps you at 999 until it passes. The limit that bites first is not yours at all: each Xero organisation can connect a maximum of five uncertified apps, so until you are certified you are competing for a slot with every other uncertified integration your customer already has.",
+  "headline": {
+   "to_test_connection": "1 hour",
+   "to_public_launch": "Same day, up to 5 connections",
+   "cost": "Free to 5 connections, then $35 AUD a month",
+   "review": "Certification at 1,000 connections"
+  },
+  "time": {
+   "first_connection": {
+    "value": "30 to 60 minutes",
+    "basis": "docs",
+    "note": "Create the app in the developer portal, set an https redirect URI, run the authorization code flow and call the connections endpoint to find the tenant id. Nothing is reviewed at this stage and no plan is required."
+   },
+   "public_launch": {
+    "value": "Same day for up to 5 organisations. Beyond that it is a plan upgrade, and past 1,000 connections it is certification plus a security self-assessment quoted at 5 working days for you plus 5 to 10 working days for Xero.",
+    "basis": "docs",
+    "note": "Xero publishes a turnaround for the security self-assessment but not for app certification itself, so the certification wait is the part you cannot plan against. Certification is requested as part of the upgrade to the Plus plan from Manage Plan in the developer centre."
+   }
+  },
+  "prereqs": [
+   "A Xero account, and an organisation to test against. Xero's certification checkpoints reference a demo company and the API Explorer for testing.",
+   "An https redirect URI. http://localhost/ is accepted for testing, but http://127.0.0.1 is not.",
+   "A card on file before you can move from the free Starter plan to Core.",
+   "For certification: Sign Up with Xero implemented, and ten active customer connections. Xero's build guide lists both as prerequisites it checks before reviewing your integration.",
+   "For Practice Manager scopes or anything in financial services (banking, payments, lending, insurance): prior approval from Xero before you can even apply, by email for practice APIs and by form for financial services.",
+   "Publicly accessible support documentation, if you intend to list in the Xero App Store."
+  ],
+  "scope_ladder": [
+   {
+    "band": "Sign in with Xero",
+    "scopes": [
+     "openid",
+     "profile",
+     "email",
+     "offline_access"
+    ],
+    "unlocks": "Identity, and a refresh token",
+    "consequence": "No organisation data at all, and no review. offline_access is the one people forget: without it you get no refresh token, and the connection dies 30 minutes after consent.",
+    "tier": 1,
+    "gate": "none"
+   },
+   {
+    "band": "Granular accounting",
+    "scopes": [
+     "accounting.invoices",
+     "accounting.payments",
+     "accounting.contacts.read",
+     "accounting.settings.read"
+    ],
+    "unlocks": "Invoices, payments, contacts and organisation settings",
+    "consequence": "Available to any app with no review. Broad scopes such as accounting.transactions and accounting.reports.read are marked deprecated and stated as available until September 2027. All new and existing Web and PKCE apps were assigned granular scopes from March 2026, so write against the granular names.",
+    "tier": 1,
+    "gate": "none"
+   },
+   {
+    "band": "Premium endpoints",
+    "scopes": [
+     "accounting.journals.read"
+    ],
+    "unlocks": "The general ledger",
+    "consequence": "Xero calls the Journals endpoint a premium feature: included in the Advanced tier and above for multi-organisation apps, and in the Builder plan for single-organisation apps. On the Builder plan it triggers an approval process with a short security assessment that you have 30 days to complete, or the app is downgraded, loses Journals access and the organisation is disconnected.",
+    "tier": 2,
+    "gate": "paid-plan"
+   },
+   {
+    "band": "Practice Manager",
+    "scopes": [
+     "practicemanager",
+     "practicemanager.client",
+     "practicemanager.job"
+    ],
+    "unlocks": "An accounting practice's own client, job and time data",
+    "consequence": "Xero's scopes page states that you must first register as an app partner and complete a security self-assessment questionnaire, and that your app cannot request Practice Manager scopes until you have started that process. Prior approval is by email to Xero before you apply at all.",
+    "tier": 3,
+    "gate": "platform-review"
+   },
+   {
+    "band": "Financial services",
+    "scopes": [
+     "paymentservices",
+     "bankfeedsv2",
+     "finance.statements.read",
+     "accountdata.balances.read"
+    ],
+    "unlocks": "Payment services, bank feeds, financial statements and account data",
+    "consequence": "Xero's scopes page: these 'are only available after additional certification', you must tell Xero you need them when you register as a partner, and 'additional commercial agreements may apply'. No turnaround, no price and no eligibility criteria are published for any of it.",
+    "tier": 4,
+    "gate": "review-discretionary"
+   }
+  ],
+  "steps": [
+   {
+    "actor": "agent",
+    "title": "Check your scopes against the additional-certification list before anything else",
+    "detail": "Most of the accounting API needs no permission at all, but payment services, bank feeds, the Finance API and the Account Data API are only available after additional certification, and Practice Manager cannot even be requested until you have started the partner process. Decide which list you are on before you estimate the work, because the answer is either an afternoon or a commercial negotiation.",
+    "url": "https://developer.xero.com/documentation/guides/oauth2/scopes/",
+    "time": "20 min"
+   },
+   {
+    "actor": "you",
+    "title": "Create the app and set an https redirect URI",
+    "detail": "Add the redirect URI when you create the app; you can add more later on the app's Configuration page. It must be https. For testing, http://localhost/ is accepted but http://127.0.0.1 is explicitly not.",
+    "url": "https://developer.xero.com/documentation/guides/oauth2/auth-flow/",
+    "time": "20 min"
+   },
+   {
+    "actor": "you",
+    "title": "Run the authorization code flow, then find the tenant",
+    "detail": "Send the user to https://login.xero.com/identity/connect/authorize, exchange at https://identity.xero.com/connect/token with HTTP basic auth over client_id:client_secret. The code is single use and expires 5 minutes after issuance. The access token alone is not enough to call anything: GET https://api.xero.com/connections to list the tenants the user connected, then send both the bearer token and a xero-tenant-id header on every API call. Filter by authEventId, taken from authentication_event_id in the decoded token, to see only what was authorised in this flow.",
+    "url": "https://developer.xero.com/documentation/guides/oauth2/auth-flow/",
+    "time": "1 to 2 hours"
+   },
+   {
+    "actor": "you",
+    "title": "Handle refresh token rotation, including the grace window",
+    "detail": "Access tokens last 30 minutes, refresh tokens 60 days. Each refresh returns a new access token and a new refresh token, and you must save both. If your app fails to save the response, you can retry with the previous refresh token for a grace period of 30 minutes; after that the user has to reauthorise. Build the save before you build the refresh.",
+    "url": "https://developer.xero.com/documentation/guides/oauth2/auth-flow/",
+    "time": "Same day"
+   },
+   {
+    "actor": "you",
+    "title": "Onboard up to five organisations on the free plan",
+    "detail": "The Starter plan has no charge and a maximum of 5 connections, with 1,000 API calls per day per organisation. No certification, no review and no card. Xero's own build guide treats this as the beta-customer stage and says to grow past it by moving to the Core plan.",
+    "url": "https://developer.xero.com/pricing",
+    "time": "Immediate"
+   },
+   {
+    "actor": "you",
+    "title": "Move to Core when five is not enough",
+    "detail": "$35 AUD a month for 50 connections and 5,000 calls per day per tenant, plus 10 GB of monthly egress with overage at $2.40 AUD per GB. You need a card on file to move off Starter, and Xero charges it on the first of the following month. Still no certification.",
+    "url": "https://developer.xero.com/pricing",
+    "time": "Same day"
+   },
+   {
+    "actor": "you",
+    "title": "Get certified as part of the upgrade to Plus",
+    "detail": "Plus is $245 AUD a month for 1,000 connections and requires App Certification, which you request from Manage Plan in the developer centre once you are on Core. Review runs against the certification checkpoint matrix: branding, chart of accounts mapping, multicurrency, error handling, rounding, payments mapping and connection management are all marked Required, and multicurrency is marked high effort even if your app never creates foreign currency data. Xero also checks that you have built Sign Up with Xero and have ten active customer connections, and may ask you to provision a test account.",
+    "url": "https://developer.xero.com/documentation/best-practices/overview/cert-matrix/",
+    "time": "No turnaround published"
+   },
+   {
+    "actor": "provider",
+    "title": "Pass the security self-assessment before you reach 1,000 connections",
+    "detail": "Xero caps you at 999 connections and withholds the Practice Manager and Xero HQ APIs until the self-assessment passes, and sends you the assessment once you reach 800 connections or request Practice Manager access. Xero quotes around 5 working days for you to complete it and 5 to 10 working days to assess your answers, after which it may ask you to remediate: 30 days to supply a remediation plan, then 60 days to implement it. For multi-organisation apps the assessment is annual. The standard is based on the ABSIA add-on security standard and covers encryption in transit at TLS 1.2 or higher, key management, authentication, vulnerability management, encryption at rest, audit logging and data hosting.",
+    "url": "https://developer.xero.com/faq/xero-ecosystem-security-requirements-update",
+    "time": "5 working days plus 5 to 10, annually"
+   }
+  ],
+  "blockers": [
+   {
+    "symptom": "A customer cannot connect your app, and your own plan has connections to spare.",
+    "cause": "The limit you hit is theirs, not yours. Each organisation or practice is limited to connecting a maximum of five uncertified apps, and a single-organisation app counts toward that five.",
+    "fix": "There is nothing to change in your own app. Ask the customer to disconnect an uncertified app they no longer use, and treat certification as the real fix, since Xero states there is no limit on connecting certified apps. This is also the strongest commercial argument for certifying earlier than your connection count demands."
+   },
+   {
+    "symptom": "Connections stop refreshing after a deploy, a crash or a dropped response.",
+    "cause": "Refresh tokens are single use. Every refresh returns a new one and replaces the old, so an app that did not persist the response is holding a token Xero has already retired.",
+    "fix": "Retry with the previous refresh token inside the 30-minute grace period. After that the user must reauthorise. Persist the new token before you use the new access token, not after."
+   },
+   {
+    "symptom": "The redirect URI works locally and fails everywhere else.",
+    "cause": "Xero requires https. The only exception is http://localhost/, and the documentation states explicitly that http://127.0.0.1 is not accepted in its place.",
+    "fix": "Use https outside local development, and localhost by name rather than by loopback address during it."
+   },
+   {
+    "symptom": "HTTP 429 with no obvious pattern.",
+    "cause": "Four separate limits apply: 5 concurrent calls and 60 calls a minute per tenant, 1,000 calls a day on free plans or 5,000 on paid, and 10,000 calls a minute across all your tenants.",
+    "fix": "Read the X-Rate-Limit-Problem header to learn which limit you hit, and the Retry-After header for the minute and daily limits. Requests are counted against a fixed window that resets at a different time for each tenant, so do not assume one shared clock. Every response also carries X-DayLimit-Remaining, X-MinLimit-Remaining and X-AppMinLimit-Remaining, which is enough to back off before you are throttled."
+   },
+   {
+    "symptom": "Journals access disappears a month after you paid for the plan that included it.",
+    "cause": "On a single-organisation app, the Builder plan grants Journals access immediately and then sends you a security assessment with a 30-day deadline. Missing it downgrades the app to Maker, removes Journals access and disconnects the organisation.",
+    "fix": "Start the assessment the day you buy the plan. Xero refunds the unused part of the plan on downgrade, but retaking the assessment means buying the Builder plan again and reconnecting the organisation."
+   }
+  ],
+  "ship_today": {
+   "strategy": "Five real organisations today, for nothing, with no review of any kind. That is enough for a pilot and, for a focused agent product, enough for a first paying cohort. The decision point is not technical and not a queue: it is $35 AUD a month at 50 connections, $245 at 1,000 with certification attached, and a security self-assessment that Xero wants finished before you get there.",
+   "ceiling": "5 connections on the free Starter plan, 1,000 API calls per day per organisation, and no more than five uncertified apps connected to any one customer's organisation including yours."
+  },
+  "watch_out": [
+   "The first limit you hit is your customer's, not yours. Each Xero organisation can connect five uncertified apps, so a customer who already runs an uncertified payroll and an uncertified expenses tool has two slots left for everybody else.",
+   "Egress is metered and billed. Core includes 10 GB a month and overage is $2.40 AUD per GB; Xero excludes the organisation endpoint from the allotment. An agent that polls is a cost line, not just a rate limit problem.",
+   "Connections cannot be pooled. Xero states that apps cannot share connection counts or API volume even when they belong to the same developer, so splitting one product into two apps buys no headroom.",
+   "Scopes are additive and cannot be narrowed. You can add scopes by sending the user through the flow again, but the only way to reduce consented scopes is to revoke the token and start over.",
+   "Broad accounting scopes are on a clock. accounting.transactions and accounting.reports.read are marked deprecated with availability stated until September 2027.",
+   "Prices on Xero's pricing page are in AUD and tax exclusive, and the Enterprise tier is price on application.",
+   "Partner edition organisations such as cashbook and ledger can be connected, but only a member of the practice staff can authorise the connection: managed client and cashbook client roles cannot."
+  ],
+  "tokens": {
+   "access": "30 minutes. The id_token, if you requested OpenID scopes, lasts 5 minutes.",
+   "refresh": "60 days, and only issued if you requested the offline_access scope.",
+   "rotation": "Single use. Each refresh returns a new refresh token which replaces the old one, and both tokens must be saved. A 30-minute grace period lets you retry the previous refresh token if you failed to save the response."
+  },
+  "rate_limits": "Per tenant: 5 concurrent calls, 60 per minute, and 1,000 per day on free plans or 5,000 on paid plans. Across all tenants: 10,000 calls per minute. Exceeding any limit returns HTTP 429 with an X-Rate-Limit-Problem header naming it, plus Retry-After for the minute and daily limits. Remaining counts arrive on every response in X-DayLimit-Remaining, X-MinLimit-Remaining and X-AppMinLimit-Remaining. Maximum request size is 10 MB, with about 50 nodes per request recommended.",
+  "sources": [
+   {
+    "url": "https://developer.xero.com/documentation/guides/oauth2/limits/",
+    "title": "OAuth 2.0 API limits",
+    "kind": "official",
+    "read": "2026-12-22"
+   },
+   {
+    "url": "https://developer.xero.com/documentation/guides/oauth2/auth-flow/",
+    "title": "The standard authorization code flow",
+    "kind": "official",
+    "read": "2026-12-22"
+   },
+   {
+    "url": "https://developer.xero.com/documentation/guides/oauth2/scopes/",
+    "title": "Scopes",
+    "kind": "official",
+    "read": "2026-12-22"
+   },
+   {
+    "url": "https://developer.xero.com/pricing",
+    "title": "Multi Organisation App Pricing",
+    "kind": "official",
+    "read": "2026-12-22"
+   },
+   {
+    "url": "https://developer.xero.com/documentation/xero-app-store/app-partner-guides/building-and-growing-your-app/",
+    "title": "Building and growing your app",
+    "kind": "official",
+    "read": "2026-12-22"
+   },
+   {
+    "url": "https://developer.xero.com/documentation/best-practices/overview/cert-matrix/",
+    "title": "Certification checkpoint matrix",
+    "kind": "official",
+    "read": "2026-12-22"
+   },
+   {
+    "url": "https://developer.xero.com/faq/xero-ecosystem-security-requirements-update",
+    "title": "Xero Ecosystem Security Requirements Update FAQs",
+    "kind": "official",
+    "read": "2026-12-22"
+   }
+  ],
+  "evidence": {
+   "level": "docs-verified",
+   "tested": [
+    "Xero's developer documentation renders with JavaScript and returns only a page title to plain HTTP fetching, and three of the URLs a search engine offers for app certification returned 'Not Authorized.' or HTTP 404. Every fact in this guide was read by opening the page in a real browser, the same method Intuit QuickBooks needed.",
+    "The five-uncertified-apps-per-organisation limit, the plan connection ceilings and prices, the 30 minute and 60 day token lifetimes, the refresh grace period and the rate limit headers were all read verbatim on Xero's own pages rather than taken from blog posts.",
+    "The security assessment turnaround, the 30-day and 60-day remediation windows and the annual renewal were read on Xero's own security requirements FAQ."
+   ],
+   "unverified": [
+    "Xero's own pages disagree about when the security assessment becomes mandatory. The pricing page marks it required at the Advanced tier, which is 10,000 connections, while the build guide and the security FAQ both say to complete it before reaching 1,000 connections, with your numbers capped at 999 until it passes. This guide follows the stricter of the two, so treat the 1,000 figure as the planning number and expect to confirm it with your developer evangelist.",
+    "No turnaround is published anywhere we read for app certification itself. The 5 working days plus 5 to 10 working days figure applies to the security self-assessment only, so the certification wait is genuinely unknown and should not be promised to anyone.",
+    "No revenue share, listing fee or App Store commission appears on any page read here, and the commercial terms referenced for payment services and bank feeds scopes were not opened.",
+    "Whether Composio offers a Xero toolkit at all, managed or otherwise, could not be reconfirmed live: Xero is absent from the managed auth directory captured on 2026-12-22, and Composio's toolkit API now requires an API key, which this project deliberately does not hold.",
+    "Nothing here was tested against a live Xero organisation. No app was registered, no plan was bought and no connection was made, so every number is Xero's published claim rather than an observed one."
+   ]
+  },
+  "generated": "curated",
+  "updated": "2026-12-22",
+  "runway": {
+   "class": "capped",
+   "detail": "Five organisations connect today for nothing. Fifty cost $35 AUD a month, a thousand require app certification, and the security self-assessment holds you at 999 until it passes.",
+   "trigger": "5 connections free, then a paid plan, then certification at 1,000",
+   "trigger_kind": "ceiling"
+  }
+ },
+ {
+  "slug": "microsoft-outlook",
+  "name": "Microsoft 365 (Outlook, Graph)",
+  "website": "https://learn.microsoft.com/entra",
+  "category": "Productivity",
+  "composio": {
+   "toolkit": "OUTLOOK",
+   "managed": true,
+   "note": "Outlook, Microsoft 365, Teams, OneDrive, SharePoint and the Office apps are all in Composio's managed OAuth directory. Note that the managed app does not remove the per-tenant admin consent problem below, because that is a decision made inside each customer's tenant, not a property of your registration."
+  },
+  "tier": 3,
+  "gate": "per-customer-admin",
+  "verdict": "Microsoft is the provider where the gate is not a review you can pass. Registration takes minutes and there is no Microsoft approval queue for app registrations. But a single-tenant registration cannot be used by anyone outside your own tenant, and once multitenant, every delegated permission marked as requiring admin consent, plus every application permission, needs each customer's tenant administrator to consent. No amount of work on your side removes that. Budget for enterprise sales motion, not for a review timeline.",
+  "headline": {
+   "to_test_connection": "30 min",
+   "to_public_launch": "Minutes technically, weeks per enterprise customer",
+   "cost": "$0, Azure account required",
+   "review": "None for registration"
+  },
+  "time": {
+   "first_connection": {
+    "value": "20 to 40 minutes",
+    "basis": "docs",
+    "note": "App registration needs only a name and the supported account types."
+   },
+   "public_launch": {
+    "value": "Same day to register. Per customer, as long as their IT approval takes.",
+    "basis": "docs",
+    "note": "There is no published Microsoft timeline because there is no central review. Publisher verification, which is optional, is stated as completable in minutes once the prerequisites are met."
+   }
+  },
+  "prereqs": [
+   "An Azure account with an active subscription, and at least the Application Developer role.",
+   "Choose multitenant at registration or convert later. Note that an application object cannot be moved between tenants once created.",
+   "For publisher verification only: a Partner One ID for a verified Microsoft AI Cloud Partner Program account that is the partner global account, the app registered with a work or school account rather than a personal Microsoft account, a publisher domain that is not *.onmicrosoft.com, and MFA on the account that initiates verification."
+  ],
+  "scope_ladder": [
+   {
+    "band": "Sign-in only",
+    "scopes": [
+     "openid",
+     "profile",
+     "email",
+     "User.Read"
+    ],
+    "unlocks": "Who the user is",
+    "consequence": "User consent. The app registration is assigned User.Read automatically.",
+    "tier": 1,
+    "gate": "none"
+   },
+   {
+    "band": "Own-mailbox delegated",
+    "scopes": [
+     "Mail.Read",
+     "Mail.Send",
+     "Calendars.Read",
+     "Files.ReadWrite"
+    ],
+    "unlocks": "The signed-in user's own mail, calendar and files",
+    "consequence": "Admin consent not required for these delegated permissions, so an individual user can grant them, unless their tenant has disabled user consent entirely.",
+    "tier": 2,
+    "gate": "none"
+   },
+   {
+    "band": "Tenant-wide delegated or any application permission",
+    "scopes": [
+     "Directory.Read.All",
+     "Device.Read.All",
+     "Domain.Read.All",
+     "Mail.Read (application)"
+    ],
+    "unlocks": "Data across the whole tenant",
+    "consequence": "Admin consent required. Microsoft states that app-only permissions always require a tenant administrator's consent, and certain delegated permissions do too. An ordinary user who tries receives an error.",
+    "tier": 3,
+    "gate": "per-customer-admin"
+   }
+  ],
+  "steps": [
+   {
+    "actor": "you",
+    "title": "Register the application",
+    "detail": "Entra admin centre > Entra ID > App registrations > New registration. Enter a name and pick Supported account types. For an agent whose users are other companies, pick 'Multiple Entra ID tenants'. Microsoft's own page recommends single tenant for most applications, which is the wrong default for a multi-customer agent.",
+    "url": "https://entra.microsoft.com",
+    "time": "10 min"
+   },
+   {
+    "actor": "you",
+    "title": "Choose the narrowest delegated permissions",
+    "detail": "On Microsoft the split that matters is delegated versus application, not read versus write. Mail.Read delegated needs no admin consent; Mail.Read application does. Prefer delegated permissions acting as the signed-in user wherever your agent's design allows it.",
+    "url": "https://learn.microsoft.com/en-us/graph/permissions-reference",
+    "time": "1 hour"
+   },
+   {
+    "actor": "you",
+    "title": "Convert to multitenant if you did not start there",
+    "detail": "Authentication > Supported account types > Accounts in any organizational directory. Then validate the iss claim on incoming tokens against the tenant, and use the /common or /organizations endpoint.",
+    "url": "https://learn.microsoft.com/en-us/entra/identity-platform/howto-convert-app-to-be-multi-tenant",
+    "time": "30 min"
+   },
+   {
+    "actor": "you",
+    "title": "Build an admin consent path into your product",
+    "detail": "Add a button that sends the authorization request with prompt=consent for an administrator. Without it, an admin who signs in normally consents only for their own account and every other user in that tenant still fails. This is a product requirement, not a nice to have.",
+    "url": "https://learn.microsoft.com/en-us/entra/identity-platform/howto-convert-app-to-be-multi-tenant",
+    "time": "Half a day of engineering"
+   },
+   {
+    "actor": "you",
+    "title": "Consider publisher verification",
+    "detail": "Optional, free, and completable in minutes once the Partner Program prerequisites are met. It adds a verified badge to the consent prompt. Importantly, Microsoft's docs do not say it removes admin consent requirements. Its real value is that with risk-based step-up consent enabled, users cannot consent to most newly registered multitenant apps that are not publisher verified.",
+    "url": "https://learn.microsoft.com/en-us/entra/identity-platform/publisher-verification-overview",
+    "time": "Minutes, once prerequisites exist"
+   },
+   {
+    "actor": "provider",
+    "title": "Each customer's tenant admin, not Microsoft",
+    "detail": "There is no Microsoft review of your registration. The approval you are waiting for happens inside each customer. Microsoft 365 Certification exists separately, involves a yearly independent audit with penetration testing, requires a contract with the auditor, and may be required for apps to be enabled within some tenants.",
+    "url": "https://learn.microsoft.com/en-us/microsoft-365-app-certification/overview",
+    "time": "Per customer"
+   }
+  ],
+  "blockers": [
+   {
+    "symptom": "Users outside your company cannot sign in at all.",
+    "cause": "The registration is single tenant, which Microsoft describes as for use only by users or guests in your own tenant. This is the default.",
+    "fix": "Convert to multitenant under Authentication > Supported account types."
+   },
+   {
+    "symptom": "Some users in a customer tenant work and others get an error.",
+    "cause": "An administrator consented without prompt=consent, which applies only to their own user account.",
+    "fix": "Send the admin through a consent URL with prompt=consent. After that, other users are not prompted."
+   },
+   {
+    "symptom": "Every user in a tenant gets a consent error regardless of permissions.",
+    "cause": "That tenant's administrator has disabled the ability for regular users to consent to applications, so admin consent is always required there.",
+    "fix": "Nothing you can change. Enable Microsoft's admin consent workflow guidance in your docs so users can send a request for admin approval. Note that only a Global Administrator can turn that workflow on, and only Global Administrators can approve requests for Graph application permissions."
+   },
+   {
+    "symptom": "Consent is blocked for a brand new multitenant app.",
+    "cause": "Risk-based step-up consent. Users cannot consent to most multitenant apps registered after November 8, 2020 that are not publisher verified, when the app requests permissions beyond basic sign-in and profile.",
+    "fix": "Complete publisher verification. Microsoft's docs do not state whether this policy is on by default, so test against a tenant you do not control before launch."
+   }
+  ],
+  "ship_today": {
+   "strategy": "Register multitenant, request only delegated permissions that do not need admin consent, and ship. Individual users at companies with permissive consent settings can connect immediately. Treat admin consent as a sales-assist feature you add when you meet your first locked-down tenant, not a launch blocker.",
+   "ceiling": "Any customer whose IT has disabled user consent, or any feature needing a tenant-wide or application permission. That is most large enterprises."
+  },
+  "watch_out": [
+   "Publisher verification requires a Microsoft AI Cloud Partner Program partner global account, which is a company-level prerequisite that can take far longer to obtain than the verification itself.",
+   "Apps registered using a personal Microsoft account cannot be publisher verified.",
+   "Publisher verification is not supported in national clouds or Azure AD B2C.",
+   "New app registrations are hidden to users by default.",
+   "Microsoft 365 Certification requires establishing a contract with the auditor before the audit can begin. Cost is not published."
+  ],
+  "tokens": {
+   "access": "Not stated on the registration or multitenant pages we read. Microsoft documents token lifetimes separately in its configurable token lifetime documentation.",
+   "refresh": "Not stated on the pages we read.",
+   "rotation": "Not stated on the pages we read."
+  },
+  "rate_limits": "Not stated on the pages we read. Microsoft Graph throttling is documented separately and varies per service and per resource.",
+  "sources": [
+   {
+    "url": "https://learn.microsoft.com/en-us/entra/identity-platform/quickstart-register-app",
+    "title": "Register an application",
+    "kind": "official",
+    "read": "2026-12-22"
+   },
+   {
+    "url": "https://learn.microsoft.com/en-us/entra/identity-platform/howto-convert-app-to-be-multi-tenant",
+    "title": "Convert an app to be multitenant",
+    "kind": "official",
+    "read": "2026-12-22"
+   },
+   {
+    "url": "https://learn.microsoft.com/en-us/entra/identity-platform/publisher-verification-overview",
+    "title": "Publisher verification overview",
+    "kind": "official",
+    "read": "2026-12-22"
+   },
+   {
+    "url": "https://learn.microsoft.com/en-us/entra/identity/enterprise-apps/configure-admin-consent-workflow",
+    "title": "Configure the admin consent workflow",
+    "kind": "official",
+    "read": "2026-12-22"
+   },
+   {
+    "url": "https://learn.microsoft.com/en-us/microsoft-365-app-certification/overview",
+    "title": "Microsoft 365 App Certification",
+    "kind": "official",
+    "read": "2026-12-22"
+   },
+   {
+    "url": "https://learn.microsoft.com/en-us/graph/permissions-reference",
+    "title": "Microsoft Graph permissions reference",
+    "kind": "official",
+    "read": "2026-12-22"
+   }
+  ],
+  "evidence": {
+   "level": "partial",
+   "tested": [
+    "The single tenant versus multitenant wording and the admin consent statements were read verbatim on Microsoft's own pages.",
+    "Directory.Read.All, Directory.ReadWrite.All, Domain.Read.All, Device.Read.All and AdministrativeUnit.Read.All were confirmed verbatim as requiring admin consent for both delegated and application use."
+   ],
+   "unverified": [
+    "The Graph permissions reference is over 600,000 characters and we could only read part of it verbatim. The Mail.Read, Mail.Send, Calendars.Read and Files.ReadWrite rows in the scope ladder came from a model summary of a later section and should be confirmed against the live table before you rely on them.",
+    "User.Read's admin consent value was not read at all.",
+    "Redirect URI rules are not covered on the pages we read.",
+    "Token lifetimes and Graph throttling are not covered on the pages we read.",
+    "Whether risk-based step-up consent is enabled by default is not stated."
+   ]
+  },
+  "generated": "curated",
+  "updated": "2026-12-22",
+  "runway": {
+   "class": "per-customer",
+   "detail": "There is no Microsoft review to pass. Every delegated permission marked as needing admin consent, and every application permission, requires each customer's own tenant administrator to approve. No work on your side removes this.",
+   "trigger": "each enterprise customer separately",
+   "trigger_kind": "condition"
+  }
+ },
+ {
+  "slug": "shopify",
+  "name": "Shopify",
+  "website": "https://shopify.dev",
+  "category": "Commerce",
+  "composio": {
+   "toolkit": "SHOPIFY",
+   "managed": false,
+   "note": "Shopify was not in the Composio-managed OAuth list when we checked, which means you must register your own app. Confirm with the toolkit API, because the managed list changes: GET https://backend.composio.dev/api/v3.1/toolkits/shopify and read composio_managed_auth_schemes."
+  },
+  "tier": 3,
+  "gate": "platform-review",
+  "verdict": "Shopify is the provider where the usual escape hatch does not exist. Developers assume an unlisted app skips review; Shopify's own help pages say both listed and unlisted public apps undergo app review. The only review-free option is a custom app, which cannot be installed on stores in other organizations at all. On top of app review there is a separate protected customer data approval if you touch any customer name, address, email or phone, and two hard deadlines in late 2026 and early 2027 around expiring tokens.",
+  "headline": {
+   "to_test_connection": "1 hour",
+   "to_public_launch": "Weeks, review required",
+   "cost": "$0",
+   "review": "Mandatory for all public apps"
+  },
+  "time": {
+   "first_connection": {
+    "value": "30 to 90 minutes",
+    "basis": "docs",
+    "note": "Create the app in the Dev Dashboard and install on a development store. Protected customer data can be configured on a development store without submitting for review, which makes local development straightforward."
+   },
+   "public_launch": {
+    "value": "Not published by Shopify",
+    "basis": "community",
+    "note": "Shopify does not publish a review turnaround on the pages we read. Community reports describe multi-week waits. Treat any number you see as anecdotal and plan around a mandatory review of unknown length."
+   }
+  },
+  "prereqs": [
+   "A Shopify Partner organization and the App developer role in the Dev Dashboard.",
+   "Valid TLS/SSL certificate.",
+   "A privacy policy.",
+   "A screencast demonstrating onboarding and the features described in your listing, in English or with English subtitles.",
+   "Test account credentials in your testing instructions, plus a dedicated test account exempted from 2FA, OTP or SSO challenges, or static verification codes.",
+   "An emergency developer contact in the Partner Dashboard.",
+   "A development store that showcases your app."
+  ],
+  "scope_ladder": [
+   {
+    "band": "Non-customer data",
+    "scopes": [
+     "read_products",
+     "write_products",
+     "read_inventory"
+    ],
+    "unlocks": "Catalogue and inventory",
+    "consequence": "Still requires app review for a public app, but no protected customer data request.",
+    "tier": 3,
+    "gate": "platform-review"
+   },
+   {
+    "band": "Protected customer data level 1",
+    "scopes": [
+     "read_customers (excluding PII fields)",
+     "read_orders"
+    ],
+    "unlocks": "Customer data excluding name, address, phone and email",
+    "consequence": "Public apps need a review to access level 1. Requires implementing level 1 requirements including encryption at rest and in transit, and data protection agreements with merchants.",
+    "tier": 3,
+    "gate": "platform-review"
+   },
+   {
+    "band": "Protected customer data level 2",
+    "scopes": [
+     "Name",
+     "Address",
+     "Email",
+     "Phone fields"
+    ],
+    "unlocks": "Customer PII",
+    "consequence": "Each field is requested individually. Adds participation in data protection reviews and encryption of data backups. For custom apps, the merchant's store must be on the Grow plan or higher.",
+    "tier": 4,
+    "gate": "third-party-audit"
+   },
+   {
+    "band": "Individually granted scopes",
+    "scopes": [
+     "read_all_orders",
+     "write_payment_mandate",
+     "write_checkout_extensions_apis",
+     "read_advanced_dom_pixel_events",
+     "read_checkout_extensions_chat"
+    ],
+    "unlocks": "Orders beyond 60 days, payments, checkout extensions",
+    "consequence": "Shopify grants some access scopes to individual apps rather than to every app that declares them, and requires a demonstration of need for each of these.",
+    "tier": 4,
+    "gate": "review-discretionary"
+   }
+  ],
+  "steps": [
+   {
+    "actor": "agent",
+    "title": "Decide custom app or public app first",
+    "detail": "A custom app needs no review but can only be installed on stores inside your own organization. If your users are other merchants, you need a public app and therefore a review. There is no middle option: unlisted public apps are reviewed too.",
+    "url": "https://help.shopify.com/en/manual/apps/app-types",
+    "time": "15 min"
+   },
+   {
+    "actor": "you",
+    "title": "Create the app in the Dev Dashboard",
+    "detail": "Apps created in the Shopify admin are legacy and can no longer be created. Use the Dev Dashboard. Note that as of April 1, 2025 all new public apps must be built exclusively with the GraphQL Admin API.",
+    "url": "https://dev.shopify.com/dashboard/",
+    "time": "20 min"
+   },
+   {
+    "actor": "you",
+    "title": "Request protected customer data access",
+    "detail": "Apps > your app > Settings > Access requests > Protected customer data > Manage. Select the data, give reasons, add name, address, email or phone individually if needed, complete Data protection details, Save, then submit for review. On a development store you can complete the configuration without submitting, which unblocks development.",
+    "url": "https://shopify.dev/docs/apps/launch/protected-customer-data",
+    "time": "1 hour"
+   },
+   {
+    "actor": "you",
+    "title": "Implement expiring offline tokens now",
+    "detail": "All apps created on or after December 1, 2026 must use expiring offline access tokens, and for public apps that requirement began April 1, 2026. Public apps still using non-expiring offline tokens are delisted and blocked from new installs on January 1, 2027. Read expires_in from the response rather than hard-coding a duration.",
+    "url": "https://shopify.dev/docs/apps/build/authentication-authorization/access-tokens",
+    "time": "Half a day"
+   },
+   {
+    "actor": "you",
+    "title": "Configure and enforce an IP allowlist",
+    "detail": "Public apps must configure and enforce an IP allowlist in the Dev Dashboard. This is a hard App Store requirement, not advice, and it constrains your hosting architecture, so decide it early.",
+    "url": "https://shopify.dev/docs/apps/launch/shopify-app-store/app-store-requirements",
+    "time": "Varies"
+   },
+   {
+    "actor": "provider",
+    "title": "App review",
+    "detail": "Shopify reviews against five requirement categories covering policy, functionality, security, listing and category-specific rules. All approved public apps get an App Store listing regardless of whether you choose full or limited visibility. Turnaround is not published.",
+    "url": "https://shopify.dev/docs/apps/launch/shopify-app-store/app-store-requirements",
+    "time": "Not published"
+   }
+  ],
+  "blockers": [
+   {
+    "symptom": "You planned to ship an unlisted app to avoid review.",
+    "cause": "Shopify's help documentation states that there are two types of public apps, listed and unlisted, and both undergo the app review process.",
+    "fix": "There is no way around it for cross-organization distribution. If your early customers are all within one Shopify organization, a custom app works with no review. Otherwise plan the review into your launch date."
+   },
+   {
+    "symptom": "'This app is not approved to access the Customer object.'",
+    "cause": "Protected customer data access has not been approved for the app.",
+    "fix": "Submit the access request. On a development store you can complete steps 1 to 6 of the configuration without selecting a distribution method or submitting for review, which lets you build while the real request is pending."
+   },
+   {
+    "symptom": "ACCESS_DENIED on customer fields.",
+    "cause": "The scope itself is missing, as distinct from the protected data approval.",
+    "fix": "These are two separate gates. You need both the access scope and the protected customer data approval."
+   },
+   {
+    "symptom": "Billing through your own payment provider is rejected.",
+    "cause": "App Store requirement 1.2.1: your app must use Shopify App Pricing or the Shopify Billing API for any app charges.",
+    "fix": "Use Shopify billing for public apps. Note that the Billing API cannot be used to charge merchants for custom apps, so the two app types also differ commercially."
+   },
+   {
+    "symptom": "Your app is delisted in early 2027.",
+    "cause": "Public apps still using non-expiring offline access tokens are delisted and blocked from new installs on January 1, 2027.",
+    "fix": "Migrate to expiring offline tokens with refresh handling. The deadline does not apply to custom apps."
+   }
+  ],
+  "ship_today": {
+   "strategy": "If every target merchant is inside one Shopify organization, build a custom app and ship today with no review. Otherwise, build the public app against a development store, where protected customer data can be configured without review, and get the screencast, test credentials and IP allowlist ready so the submission is not the thing that delays you.",
+   "ceiling": "A custom app cannot be installed on stores in other organizations, and cannot use the Billing API to charge merchants."
+  },
+  "watch_out": [
+   "Shopify requires a dedicated test account exempted from 2FA, OTP or SSO challenges. Teams with enforced SSO frequently discover this at submission time.",
+   "Legacy custom apps created before January 1, 2026 are managed from the Shopify admin rather than the Dev Dashboard.",
+   "Your app must not request manual entry of a myshopify.com URL, and installation must start on Shopify surfaces.",
+   "Approved apps face annual technical review, and significant degradation of customer experience must be resolved within 14 days or the app is removed."
+  ],
+  "tokens": {
+   "access": "Expiring offline access token: 1 hour (expires_in 3600). Online access token: 24 hours, or until the user logs out of the Shopify admin, whichever comes first. Application-only token: up to 1 hour for an app with public distribution, 24 hours otherwise.",
+   "refresh": "90 days when issued (refresh_token_expires_in 7776000). Using it to refresh can shorten it.",
+   "rotation": "Every refresh returns a new access token and a new refresh token. The old refresh token stays usable until the earliest of: the app uses the newer one, the app acquires a new token, 30 days after first use of that token to refresh, or the original 90-day expiry."
+  },
+  "rate_limits": "Leaky bucket, with bucket size and restore rate varying by API and by plan. The GraphQL Admin API uses calculated query cost by plan. Arrays accept a maximum of 250 items and pagination caps at 25,000 objects. Recommended backoff is one second.",
+  "sources": [
+   {
+    "url": "https://help.shopify.com/en/manual/apps/app-types",
+    "title": "About apps: custom, public listed and unlisted",
+    "kind": "official",
+    "read": "2026-12-22"
+   },
+   {
+    "url": "https://shopify.dev/docs/apps/build/authentication-authorization",
+    "title": "Authentication and authorization",
+    "kind": "official",
+    "read": "2026-12-22"
+   },
+   {
+    "url": "https://shopify.dev/docs/apps/launch/protected-customer-data",
+    "title": "Protected customer data",
+    "kind": "official",
+    "read": "2026-12-22"
+   },
+   {
+    "url": "https://shopify.dev/docs/apps/launch/shopify-app-store/app-store-requirements",
+    "title": "App Store requirements",
+    "kind": "official",
+    "read": "2026-12-22"
+   },
+   {
+    "url": "https://shopify.dev/docs/apps/build/authentication-authorization/access-tokens",
+    "title": "Access tokens",
+    "kind": "official",
+    "read": "2026-12-22"
+   },
+   {
+    "url": "https://shopify.dev/docs/api/usage/limits",
+    "title": "API usage limits",
+    "kind": "official",
+    "read": "2026-12-22"
+   }
+  ],
+  "evidence": {
+   "level": "docs-verified",
+   "tested": [
+    "The claim that unlisted public apps are reviewed was read verbatim on Shopify's own help page, which contradicts a common assumption.",
+    "Protected customer data levels, field-level approval and the development-store exemption were read verbatim.",
+    "The December 1, 2026 and January 1, 2027 token deadlines were read verbatim on the access tokens page."
+   ],
+   "unverified": [
+    "Review turnaround is not published by Shopify. The multi-week figures circulating online are community reports and are not cited as fact in this guide.",
+    "Redirect URI rules are not documented on the pages we read; they are configured in the Dev Dashboard, whose create-app page we did not read.",
+    "Required fields at app creation are not documented on the pages we read.",
+    "Per-plan GraphQL rate limit numbers live on a page we did not read.",
+    "Whether a paid Partner plan or business verification is required is not stated."
+   ]
+  },
+  "generated": "curated",
+  "updated": "2026-12-22",
+  "runway": {
+   "class": "review-untimed",
+   "detail": "All public apps are reviewed, listed or unlisted. Only a custom app skips review, and it cannot be installed outside your own Shopify organization. Shopify publishes no turnaround.",
+   "trigger": null
+  }
+ },
+ {
+  "slug": "zoom",
+  "name": "Zoom",
+  "website": "https://developers.zoom.us",
+  "category": "Communication",
+  "composio": {
+   "toolkit": "ZOOM",
+   "managed": true,
+   "note": "Zoom is in Composio's managed OAuth directory, which matters more here than for most providers because Zoom requires a full review before any external account can install your own app."
+  },
+  "tier": 3,
+  "gate": "platform-review",
+  "verdict": "Zoom is a hard gate. Private apps are limited to users within your own Zoom account, and beta apps to members of the developer's account. Public and unlisted apps both undergo a dedicated review that includes compliance, a technical design review, a scope-by-scope evaluation and security testing against the OWASP Top 10. There is no unlisted escape hatch as there is on Slack or Atlassian, and Zoom does not publish a turnaround. Adding a scope is itself described as submitting a request to the Zoom Security Review team.",
+  "headline": {
+   "to_test_connection": "45 min",
+   "to_public_launch": "Review required, no published timeline",
+   "cost": "$0",
+   "review": "Mandatory for any external install"
+  },
+  "time": {
+   "first_connection": {
+    "value": "30 to 60 minutes",
+    "basis": "docs",
+    "note": "Build the app in the Marketplace, add scopes with descriptions, install locally on your own account."
+   },
+   "public_launch": {
+    "value": "Not published",
+    "basis": "docs",
+    "note": "Zoom says review time varies based on app quality and that apps with poorly described scopes may face a lengthy review process. No figure is given."
+   }
+  },
+  "prereqs": [
+   "A Zoom account, and you must be the account owner, an account admin, or hold the 'Zoom for developers' role.",
+   "For published apps at minimum: a privacy policy, Terms of Use, self-serve documentation and a support URL.",
+   "A completed technical design section and security information in the build flow.",
+   "A written Scope Description for every scope explaining why it is necessary."
+  ],
+  "scope_ladder": [
+   {
+    "band": "User level",
+    "scopes": [
+     "meeting:read:list_meetings",
+     "user:read:user"
+    ],
+    "unlocks": "The authorizing user's own data",
+    "consequence": "Still reviewed, but the least contested.",
+    "tier": 3,
+    "gate": "platform-review"
+   },
+   {
+    "band": "Admin level",
+    "scopes": [
+     "*:admin"
+    ],
+    "unlocks": "Account-wide data",
+    "consequence": "The user adding the app must be an account admin or owner.",
+    "tier": 3,
+    "gate": "platform-review"
+   },
+   {
+    "band": "Master level",
+    "scopes": [
+     "*:master"
+    ],
+    "unlocks": "Across sub-accounts",
+    "consequence": "Can only be granted to an account-level app by account owners.",
+    "tier": 4,
+    "gate": "review-discretionary"
+   }
+  ],
+  "steps": [
+   {
+    "actor": "you",
+    "title": "Build the app",
+    "detail": "Zoom Marketplace > Developer > Created apps > Build an app > General app. Set the app name and choose Admin-managed or User-managed, a choice that affects which features and scopes are available to your app. Development and production credentials are separate.",
+    "url": "https://marketplace.zoom.us/",
+    "time": "20 min"
+   },
+   {
+    "actor": "you",
+    "title": "Configure OAuth settings",
+    "detail": "An OAuth redirect URL is required, and OAuth allow lists are also required. The allow list accepts either the complete callback URL or the base URL. Strict Mode restricts redirects to those that exactly match the valid OAuth redirect URLs.",
+    "url": "https://developers.zoom.us/docs/integrations/create/",
+    "time": "15 min"
+   },
+   {
+    "actor": "you",
+    "title": "Write a real justification for every scope",
+    "detail": "Zoom's docs state that adding a scope is submitting a request to the Zoom Security Review team and that they may reject the scope request. Developers may be asked to remove unused or inappropriate scopes. Poorly described scopes are explicitly called out as a cause of lengthy review.",
+    "url": "https://developers.zoom.us/docs/integrations/oauth-scopes-overview/",
+    "time": "1 to 2 hours"
+   },
+   {
+    "actor": "you",
+    "title": "Use a private or beta app while you build",
+    "detail": "Private and beta apps do not require review. Private apps are for distribution to users within your Zoom account; beta app access is limited to members of the developer's Zoom account, shareable with restrictions by requesting an authorization URL.",
+    "url": "https://developers.zoom.us/docs/distribute/",
+    "time": "Same day"
+   },
+   {
+    "actor": "provider",
+    "title": "Two-stage review",
+    "detail": "First submission completeness, branding, and functionality, usability and compliance covering install, uninstall, sign-up and data flow. Compliance review is done before security testing. Then the security review: technical design review, OAuth scope evaluation, and security testing against the OWASP Top 10. A report explains any rejection and resubmission is allowed.",
+    "url": "https://developers.zoom.us/docs/distribute/app-review-process/",
+    "time": "Not published"
+   }
+  ],
+  "blockers": [
+   {
+    "symptom": "An external customer cannot install your app.",
+    "cause": "The app is private or beta. External users can only discover and install from the Marketplace after the app passes review.",
+    "fix": "There is no unlisted workaround. If your customer is willing, the beta route allows sharing by requesting an authorization URL, but Zoom documents restrictions on that and we did not read the page describing them."
+   },
+   {
+    "symptom": "Your app is accepted and then users are re-prompted to authorize.",
+    "cause": "If you have updated scopes or webhook settings, Zoom prompts the user to authorize again.",
+    "fix": "Batch scope changes. After publication a scope change means both a re-consent wave and a resubmission."
+   },
+   {
+    "symptom": "Scopes are rejected during review.",
+    "cause": "The OAuth scope evaluation stage. Zoom's stated principle is minimal access.",
+    "fix": "Request only what your demonstrated functionality uses, and write the Scope Description to name the specific feature each scope powers."
+   },
+   {
+    "symptom": "You mixed classic and granular scopes.",
+    "cause": "Newly created apps use granular scopes, legacy apps stay on classic scopes, and the two cannot coexist in one app.",
+    "fix": "Use granular scopes for anything new and do not copy scope strings from older tutorials."
+   }
+  ],
+  "ship_today": {
+   "strategy": "Build as a private app and prove the integration inside your own Zoom account. Write the scope justifications and technical design section as you build rather than at submission time, since Zoom names poor scope descriptions as a cause of slow review.",
+   "ceiling": "Users within your own Zoom account only. There is no partial external access."
+  },
+  "watch_out": [
+   "Optional scopes are available with granular scopes and users can decline them, which is a useful way to keep required scopes minimal for review.",
+   "Zoom's rate limit documentation page returned HTTP 404 when we tried to read it, so this guide states no rate limits.",
+   "Concurrent logins need a 'Multi Auth' mode that is available on request from Zoom Support, which is easy to miss and architecturally significant."
+  ],
+  "tokens": {
+   "access": "One hour.",
+   "refresh": "90 days. Zoom's guidance is to always use the latest refresh token for the next refresh request.",
+   "rotation": "A new refresh token is returned on each refresh. The docs do not state that the old one is invalidated, so store the newest and do not rely on the old one."
+  },
+  "rate_limits": "Not verified. The Zoom rate limits documentation page returned HTTP 404.",
+  "sources": [
+   {
+    "url": "https://developers.zoom.us/docs/integrations/create/",
+    "title": "Create an app",
+    "kind": "official",
+    "read": "2026-12-22"
+   },
+   {
+    "url": "https://developers.zoom.us/docs/integrations/oauth/",
+    "title": "OAuth",
+    "kind": "official",
+    "read": "2026-12-22"
+   },
+   {
+    "url": "https://developers.zoom.us/docs/distribute/",
+    "title": "Distribute",
+    "kind": "official",
+    "read": "2026-12-22"
+   },
+   {
+    "url": "https://developers.zoom.us/docs/distribute/app-review-process/",
+    "title": "App review process",
+    "kind": "official",
+    "read": "2026-12-22"
+   },
+   {
+    "url": "https://developers.zoom.us/docs/integrations/oauth-scopes-overview/",
+    "title": "OAuth scopes overview",
+    "kind": "official",
+    "read": "2026-12-22"
+   }
+  ],
+  "evidence": {
+   "level": "docs-verified",
+   "tested": [
+    "That public and unlisted apps both undergo review, and that private and beta apps do not, was read verbatim on the app review process page.",
+    "The two review stages and the OWASP Top 10 security testing were read verbatim."
+   ],
+   "unverified": [
+    "Review turnaround is not published.",
+    "Rate limits could not be read: the page returned 404.",
+    "Whether localhost redirect URLs are allowed is not stated, and no explicit https-only rule was found.",
+    "The restrictions on sharing beta apps are on a page we did not read.",
+    "Whether a paid Zoom plan is required is not stated."
+   ]
+  },
+  "generated": "curated",
+  "updated": "2026-12-22",
+  "runway": {
+   "class": "review-untimed",
+   "detail": "Public and unlisted apps both undergo compliance review, technical design review, scope evaluation and OWASP security testing. Private and beta apps are limited to your own Zoom account. No turnaround is published.",
+   "trigger": null
+  }
+ },
+ {
+  "slug": "google-gmail",
+  "name": "Google (Gmail, Drive, Calendar)",
+  "website": "https://developers.google.com",
+  "category": "Productivity",
+  "composio": {
+   "toolkit": "GMAIL",
+   "managed": true,
+   "note": "Gmail, Google Calendar, Google Drive, Sheets, Docs and more are all in Composio's managed OAuth directory. For Google this is the single highest-value managed app, because registering your own with restricted scopes means an annual third-party security assessment. Unless you need your own brand on the consent screen or scopes Composio's app does not request, use the managed app."
+  },
+  "tier": 4,
+  "gate": "third-party-audit",
+  "verdict": "Google is the provider where the scope you pick decides whether setup takes an afternoon or a quarter. Non-sensitive scopes need no verification at all. Sensitive scopes need verification and a demo video, stated at up to 10 days. Restricted scopes, which is where most of Gmail and full Drive access sits, additionally require a CASA security assessment by a Google-approved third-party assessor, repeated at least every 12 months. Until you are verified, your app has a lifetime cap of 100 users that can never be reset.",
+  "headline": {
+   "to_test_connection": "1 hour",
+   "to_public_launch": "2 to 3 days non-sensitive, up to 10 days sensitive, several weeks plus an audit for restricted",
+   "cost": "$0 non-sensitive, paid assessor for restricted",
+   "review": "Verification plus annual audit"
+  },
+  "time": {
+   "first_connection": {
+    "value": "30 to 60 minutes",
+    "basis": "docs",
+    "note": "Create the Cloud project, configure branding, add the OAuth client, add yourself as a test user. Nothing is reviewed at this stage."
+   },
+   "public_launch": {
+    "value": "Non-sensitive: 2 to 3 business days. Sensitive: up to 10 days. Restricted: several weeks plus an assessment Google initiates.",
+    "basis": "docs",
+    "note": "Google's own wording for restricted scopes is that the process 'can potentially take several weeks to complete', and the Trust and Safety team contacts you when it is time to begin the security assessment, so you do not control the start date."
+   }
+  },
+  "prereqs": [
+   "A Google Cloud project with the relevant API enabled.",
+   "A publicly accessible homepage that describes what the app does. It cannot be only a login page and cannot be reachable only to logged-in users.",
+   "A privacy policy visible to users and hosted on the same domain as the homepage, linked from the consent screen.",
+   "Domain ownership verified in Google Search Console for your authorized domains. Only the top private domain needs verifying.",
+   "For sensitive or restricted scopes: an unlisted YouTube demo video in English showing the grant flow, the app name on the consent screen, the OAuth client ID in the address bar, and the functionality each scope enables."
+  ],
+  "scope_ladder": [
+   {
+    "band": "Non-sensitive",
+    "scopes": [
+     "openid",
+     "userinfo.email",
+     "userinfo.profile"
+    ],
+    "unlocks": "Sign-in and basic identity",
+    "consequence": "Google's FAQ: if an app uses only non-sensitive scopes, verification is not mandatory. Apps requesting only these three are also exempt from the 7-day test-user token expiry.",
+    "tier": 1,
+    "gate": "none"
+   },
+   {
+    "band": "Per-file Drive",
+    "scopes": [
+     "drive.file"
+    ],
+    "unlocks": "See, edit, create and delete only the specific Drive files the user opens with your app",
+    "consequence": "Widely used specifically to avoid verification, because the user picks each file. Google's docs do not state its category on the pages we read, so confirm it on the Data Access screen in the Console, which shows the category when you add a scope.",
+    "tier": 1,
+    "gate": "none"
+   },
+   {
+    "band": "Sensitive",
+    "scopes": [
+     "calendar.events",
+     "calendar.events.readonly",
+     "contacts"
+    ],
+    "unlocks": "Read and write calendar events, contacts",
+    "consequence": "Verification required. Google names reading events stored in Google Calendar as an example of a sensitive scope. Adds a per-scope justification explaining why a narrower scope is not sufficient, plus the demo video. Stated at up to 10 days.",
+    "tier": 3,
+    "gate": "platform-review"
+   },
+   {
+    "band": "Restricted",
+    "scopes": [
+     "gmail.readonly",
+     "gmail.modify",
+     "drive",
+     "drive.readonly"
+    ],
+    "unlocks": "Full mailbox or full Drive access",
+    "consequence": "Verification plus a CASA security assessment by an independent Google-approved assessor, at assurance level AL1 or AL2, revalidated at least every 12 months after the Letter of Assessment approval date. This is the expensive path.",
+    "tier": 4,
+    "gate": "third-party-audit"
+   }
+  ],
+  "steps": [
+   {
+    "actor": "agent",
+    "title": "Decide the scope band before anything else",
+    "detail": "On Google, the scope determines the entire project plan. Write down the narrowest scope that does the job and check its category on the Console's Data Access screen, which labels each scope as you add it. Moving from drive.readonly to drive.file can remove an annual audit from your roadmap.",
+    "url": "https://developers.google.com/identity/protocols/oauth2/scopes",
+    "time": "30 min"
+   },
+   {
+    "actor": "you",
+    "title": "Create the OAuth client and branding",
+    "detail": "In Google Cloud Console configure OAuth App Branding with app name, logo, support email and developer contact, add your Authorized Domains before the redirect URIs, then create a Web application OAuth client. Google's docs warn not to use names that may be confused with Google's or other organizations' brands.",
+    "url": "https://support.google.com/cloud/answer/15549049",
+    "time": "30 min"
+   },
+   {
+    "actor": "you",
+    "title": "Set the redirect URI exactly",
+    "detail": "Google requires the scheme, case and trailing slash to all match. HTTPS only, except localhost which is exempt. No wildcards, no raw IP hosts other than loopback, and the TLD must be on the public suffix list. Add the Composio callback to Authorized Domains as well as to the client.",
+    "url": "https://developers.google.com/identity/protocols/oauth2/web-server",
+    "time": "10 min"
+   },
+   {
+    "actor": "you",
+    "title": "Test with the 100 test-user allowance, knowing tokens die in 7 days",
+    "detail": "In Testing status you may list up to 100 test users. Authorizations by a test user expire 7 days from consent, and the refresh token expires with them. Apps requesting only openid, userinfo.email and userinfo.profile are exempt. Do not build a pilot on Testing status.",
+    "url": "https://support.google.com/cloud/answer/15549945",
+    "time": "Same day"
+   },
+   {
+    "actor": "you",
+    "title": "Publish, and understand the 100-user lifetime cap",
+    "detail": "In production with unapproved sensitive or restricted scopes, Google shows an unverified app warning and applies a user cap of 100 new users in total after the warning first appears. The cap applies over the entire lifetime of the project and cannot be reset or changed. Burning it on testing is a common and unrecoverable mistake.",
+    "url": "https://support.google.com/cloud/answer/15549945",
+    "time": "Immediate"
+   },
+   {
+    "actor": "you",
+    "title": "Submit for verification",
+    "detail": "Brand verification runs an automated check in a few minutes and a manual review usually taking 2 to 3 business days; a compliant result is valid for 7 days before you must publish. Sensitive and restricted scopes add the data access review with justifications and the demo video.",
+    "url": "https://developers.google.com/identity/protocols/oauth2/production-readiness/sensitive-scope-verification",
+    "time": "2 to 3 days, plus up to 10 days for sensitive"
+   },
+   {
+    "actor": "provider",
+    "title": "CASA security assessment, if restricted",
+    "detail": "Every app requesting restricted data that can access it from or through a third-party server must pass a security assessment from a Google-empanelled assessor using the App Defense Alliance CASA framework. Google's Trust and Safety team contacts you when it is time to initiate it. It must be repeated at least every 12 months.",
+    "url": "https://developers.google.com/identity/protocols/oauth2/production-readiness/restricted-scope-verification",
+    "time": "Several weeks, annually"
+   }
+  ],
+  "blockers": [
+   {
+    "symptom": "Your pilot users stop working exactly one week after they connect.",
+    "cause": "The project is in Testing publishing status, where authorizations by a test user expire seven days from consent and the refresh token expires too.",
+    "fix": "Move to In production. Testing status is for development only. Note the exemption: apps requesting only openid, userinfo.email and userinfo.profile do not expire after 7 days, which is why some sign-in-only apps never notice this."
+   },
+   {
+    "symptom": "New users suddenly cannot connect and you have not changed anything.",
+    "cause": "You have hit the 100-user cap for an app showing the unverified app screen. Google states it applies over the entire lifetime of the project and cannot be reset or changed.",
+    "fix": "There is no reset. Request verification. The only mitigation is to never point internal testing or demos at the production project before verification: use test users or a separate project. The cap does not apply if you request only approved sensitive or restricted scopes."
+   },
+   {
+    "symptom": "admin_policy_enforced on Google Workspace accounts.",
+    "cause": "The user's Workspace administrator restricts access to sensitive scopes to OAuth client IDs the organization explicitly marks as trusted.",
+    "fix": "Nothing you can fix in your own project. Organization administrators are the only accounts that can allowlist the app for their domain. Publish your client ID prominently and give customers allowlisting instructions."
+   },
+   {
+    "symptom": "redirect_uri_mismatch even though the URI looks right.",
+    "cause": "Google matches scheme, case and trailing slash exactly, and the redirect URI's domain must also appear in Authorized Domains.",
+    "fix": "Copy the string character for character into both places, and add the authorized domain before the redirect URI."
+   },
+   {
+    "symptom": "Verification is rejected for the homepage.",
+    "cause": "The homepage must be publicly accessible rather than behind a login, must not be only a login page, and must describe the app's functionality. The privacy policy must sit on the same domain and be linked from the consent screen.",
+    "fix": "Put up a real marketing page before submitting. This is the most common avoidable rejection and it costs a full review cycle."
+   }
+  ],
+  "ship_today": {
+   "strategy": "If you can do the job with drive.file or with non-sensitive scopes, you can launch publicly today with no verification. If you need Gmail, the honest fastest path to real users is Composio's managed app, which already carries the verification and assessment, while you decide whether your own app is worth an annual audit.",
+   "ceiling": "Your own unverified app: 100 users, lifetime, unresettable, plus an unverified app warning on every consent screen."
+  },
+  "watch_out": [
+   "Personal mode apps need no verification, are not subject to the user cap or the 7-day expiry, and show no unverified screen, but they are limited to the creating account and the setting cannot be changed later. Useful for a personal agent, useless for a product.",
+   "A domain-wide installation removes the need for brand verification but does not remove app verification if you use sensitive or restricted scopes, because it lets a domain admin grant access to all their users' data.",
+   "Google's docs point to the OAuth API Verification FAQ for the current list of sensitive and restricted scopes, but that FAQ did not contain a list when we read it. The Console's Data Access screen is the reliable source.",
+   "The restricted-scope page calls the outcome a Letter of Assessment and the Cloud support article calls it a Letter of Validation. Same thing, two names.",
+   "If your product is a task automation platform, the demo video must additionally show multiple API workflows being created and automated, and in which directions user data flows."
+  ],
+  "tokens": {
+   "access": "Standard Google OAuth access tokens, typically 1 hour via expires_in.",
+   "refresh": "Long-lived in production. In Testing status, 7 days from consent, with the documented exemption for openid, userinfo.email and userinfo.profile only.",
+   "rotation": "Refresh tokens are reusable. Request offline access to receive one."
+  },
+  "rate_limits": "Per-API quotas set in Google Cloud Console rather than a single OAuth limit. Gmail, Drive and Calendar each have their own per-user and per-project quotas.",
+  "sources": [
+   {
+    "url": "https://developers.google.com/identity/protocols/oauth2/production-readiness/restricted-scope-verification",
+    "title": "Restricted scope verification",
+    "kind": "official",
+    "read": "2026-12-22"
+   },
+   {
+    "url": "https://developers.google.com/identity/protocols/oauth2/production-readiness/sensitive-scope-verification",
+    "title": "Sensitive scope verification",
+    "kind": "official",
+    "read": "2026-12-22"
+   },
+   {
+    "url": "https://support.google.com/cloud/answer/13465431",
+    "title": "Security Assessment (CASA)",
+    "kind": "official",
+    "read": "2026-12-22"
+   },
+   {
+    "url": "https://support.google.com/cloud/answer/15549945",
+    "title": "User type, publishing status and user cap",
+    "kind": "official",
+    "read": "2026-12-22"
+   },
+   {
+    "url": "https://support.google.com/cloud/answer/9110914",
+    "title": "OAuth API verification FAQ",
+    "kind": "official",
+    "read": "2026-12-22"
+   },
+   {
+    "url": "https://support.google.com/cloud/answer/15549049",
+    "title": "Manage OAuth App Branding",
+    "kind": "official",
+    "read": "2026-12-22"
+   },
+   {
+    "url": "https://developers.google.com/identity/protocols/oauth2/web-server",
+    "title": "Using OAuth 2.0 for web server applications",
+    "kind": "official",
+    "read": "2026-12-22"
+   }
+  ],
+  "evidence": {
+   "level": "docs-verified",
+   "tested": [
+    "The 100-user lifetime cap, its unresettable nature, and the 7-day test-user token expiry were all read verbatim on Google's own support pages, not from blog posts.",
+    "Two URLs commonly cited for this topic are dead or moved: the basic-verification developer page returns 404, and support article 10311615 now serves the branding page rather than the publishing-status page. The live equivalents are linked in Sources."
+   ],
+   "unverified": [
+    "Google does not publish the cost of a CASA assessment anywhere we could find. Community posts mention figures around a few hundred dollars per app but no official source confirms any number, so this guide states no price.",
+    "Google's docs do not classify individual scopes as sensitive or restricted on the scopes reference page we read, so the specific classification of gmail.readonly and drive.file is marked unconfirmed here even though it is widely reported. Check the Console's Data Access screen.",
+    "Whether using a third party that already holds verification removes your own verification requirement is not addressed anywhere in Google's docs."
+   ]
+  },
+  "generated": "curated",
+  "updated": "2026-12-22",
+  "runway": {
+   "class": "capped",
+   "detail": "Unverified apps carry a cap of 100 users for the lifetime of the project that cannot be reset. Restricted scopes such as Gmail read access escalate this to a CASA security assessment, repeated annually.",
+   "trigger": "100 users, lifetime",
+   "override_reason": "Tier and gate imply review-first, because restricted scopes need a CASA audit. Capped is still the honest answer to the question a developer is asking: you can connect real users this afternoon with no review, up to the 100-user lifetime cap. Which one applies to you is decided by the scope ladder, not by the provider."
+  }
+ },
+ {
+  "slug": "quickbooks",
+  "name": "Intuit QuickBooks Online",
+  "website": "https://developer.intuit.com",
+  "category": "Finance",
+  "composio": {
+   "toolkit": "QUICKBOOKS",
+   "managed": true,
+   "note": "QuickBooks is in Composio's managed OAuth directory. Given that Intuit will not release production credentials until an App Assessment Questionnaire has been approved, the managed app is the difference between connecting a real company file this week and next quarter."
+  },
+  "tier": 4,
+  "gate": "third-party-audit",
+  "verdict": "Intuit is the only provider in this library where you cannot even obtain production credentials until a compliance questionnaire has been approved. The Show Credentials switch does not appear until then. Sandbox work is unrestricted, so you can build the whole integration first, but the moment you need a real QuickBooks company you are in a compliance process. Listing on the App Store adds a three-part review whose published response times total roughly forty-five business days, with a third-party security scan in the middle.",
+  "headline": {
+   "to_test_connection": "1 hour in sandbox",
+   "to_public_launch": "Questionnaire approval, then ~45 business days to list",
+   "cost": "$0 stated",
+   "review": "Questionnaire, then three-part review"
+  },
+  "time": {
+   "first_connection": {
+    "value": "About 1 hour, sandbox only",
+    "basis": "docs",
+    "note": "Sandbox companies need no approval. Intuit's own estimate for filling in the production App Details alone is about 30 minutes."
+   },
+   "public_launch": {
+    "value": "Questionnaire approval for private use. Roughly 45 business days of published response times to list publicly.",
+    "basis": "docs",
+    "note": "Intuit publishes response times per stage: technical review 10 business days after the initial consultation, security review up to 30 business days from the start of the scan, marketing review 5 business days after security approval. Intuit states these are estimates and not a guarantee."
+   }
+  },
+  "prereqs": [
+   "An Intuit Developer account with up to date contact information. The review email goes to the account that created the app if you use the teams feature.",
+   "URLs for an End User License Agreement and a Privacy Policy. Intuit states these URLs are required before you can get your production credentials.",
+   "Your app's host domain, launch URL, disconnect URL, and connect or reconnect URL.",
+   "Up to four app categories, and declarations for any regulated industries the app was built for, plus the regions where the app is hosted.",
+   "A completed App Assessment Questionnaire under Keys and credentials, Production, Compliance.",
+   "For listing: a test environment with credentials for the review team, a video showing how to use the app, and a step-by-step guide to testing the QuickBooks integration."
+  ],
+  "scope_ladder": [
+   {
+    "band": "Accounting",
+    "scopes": [
+     "com.intuit.quickbooks.accounting"
+    ],
+    "unlocks": "The QuickBooks Online accounting API",
+    "consequence": "The standard scope. Still requires production credentials, so still gated behind the questionnaire.",
+    "tier": 4,
+    "gate": "third-party-audit"
+   },
+   {
+    "band": "Payments",
+    "scopes": [
+     "com.intuit.quickbooks.payment"
+    ],
+    "unlocks": "Payments data",
+    "consequence": "Financial data access. Expect the security review to be the slowest stage.",
+    "tier": 4,
+    "gate": "third-party-audit"
+   },
+   {
+    "band": "Identity",
+    "scopes": [
+     "openid",
+     "profile",
+     "email",
+     "phone",
+     "address"
+    ],
+    "unlocks": "Sign in with Intuit",
+    "consequence": "Lighter, but does not avoid the production credentials gate if you also call the accounting API.",
+    "tier": 3,
+    "gate": "platform-review"
+   }
+  ],
+  "steps": [
+   {
+    "actor": "you",
+    "title": "Build everything against a sandbox company first",
+    "detail": "Sandbox is unrestricted and is where the whole integration should be proven. Intuit specifically advises trying connect, disconnect and reconnect from a sandbox company before going live, because it catches OAuth setup errors that otherwise appear in production.",
+    "url": "https://developer.intuit.com/app/developer/qbo/docs/develop/sandboxes",
+    "time": "Days of engineering, no waiting"
+   },
+   {
+    "actor": "you",
+    "title": "Fill in App Details for Production",
+    "detail": "My Hub > App dashboard > your app > Keys and credentials > Production > App Details. Email and contact details, EULA and Privacy Policy URLs, host domain and the launch, disconnect and connect URLs, up to four categories, regulated industries, and hosting regions. Intuit estimates about 30 minutes.",
+    "url": "https://developer.intuit.com/app/developer/qbo/docs/go-live/publish-app",
+    "time": "30 min"
+   },
+   {
+    "actor": "you",
+    "title": "Complete the App Assessment Questionnaire",
+    "detail": "Keys and credentials > Production > Compliance > Start Questionnaire. This is the real gate. Intuit's documentation states that the Show Credentials switch appears only after the App Assessment Questionnaire is approved, so there are no production keys before this clears.",
+    "url": "https://developer.intuit.com/app/developer/qbo/docs/go-live/publish-app",
+    "time": "Not published"
+   },
+   {
+    "actor": "provider",
+    "title": "Questionnaire approval",
+    "detail": "Intuit does not publish a turnaround for questionnaire approval, only for the App Store review stages. Plan for it as an unknown and start it before you need it.",
+    "url": "https://developer.intuit.com/app/developer/qbo/docs/go-live/publish-app",
+    "time": "Not published"
+   },
+   {
+    "actor": "you",
+    "title": "Ship semi-privately if that is enough",
+    "detail": "Once you have production credentials the app is live and functional, and Intuit says you can share the URL with other developers or users, keeping it semi-private. App Store listing is a separate decision, not a requirement for connecting real companies.",
+    "url": "https://developer.intuit.com/app/developer/qbo/docs/go-live/publish-app",
+    "time": "Same day once approved"
+   },
+   {
+    "actor": "provider",
+    "title": "Three-part App Store review, only if you list",
+    "detail": "Technical review responds within 10 business days of your confirming readiness, following a call Intuit sets up within two business days of submission. A third-party security team then runs a detailed scan, up to 30 business days. Marketing review responds within 5 business days of security approval, and reviews each country's app card separately.",
+    "url": "https://developer.intuit.com/app/developer/qbo/docs/go-live/list-on-the-app-store/what-to-expect-during-the-review",
+    "time": "~45 business days of response time"
+   }
+  ],
+  "blockers": [
+   {
+    "symptom": "The Show Credentials switch is not there and you cannot find your production keys.",
+    "cause": "The App Assessment Questionnaire has not been approved. Intuit states the switch appears only after approval.",
+    "fix": "Complete the questionnaire under Keys and credentials, Production, Compliance. Nothing else reveals the keys, and there is no workaround for production company files."
+   },
+   {
+    "symptom": "You cannot submit for production because of missing URLs.",
+    "cause": "Intuit states the End User License Agreement and Privacy Policy URLs are required before you can get production credentials.",
+    "fix": "Publish both before you start the production flow. These are frequently the long pole for a small team."
+   },
+   {
+    "symptom": "The app fails a review stage and the whole thing restarts.",
+    "cause": "If an app fails any stage of the review you must fix the issues and resubmit to continue the process, and medium-priority or higher technical issues require resubmission.",
+    "fix": "Use Intuit's own expedite list: a test environment with credentials, a support ticket describing the data flow, a video, documentation, and a step-by-step testing guide. These are explicitly named as what speeds the review up."
+   },
+   {
+    "symptom": "Your listing passes and then comes under review again later.",
+    "cause": "Intuit reviews all published apps on an annual basis, or more frequently at its discretion.",
+    "fix": "Treat compliance as an ongoing cost, not a launch task."
+   }
+  ],
+  "ship_today": {
+   "strategy": "Build the whole thing in a sandbox company today, which needs no approval at all, and start the App Assessment Questionnaire in parallel on day one rather than when the code is finished. If you only need a handful of named customers, production credentials plus a shared URL is a supported semi-private path and skips the App Store review entirely.",
+   "ceiling": "Sandbox companies only until the questionnaire is approved. No real QuickBooks data before that point."
+  },
+  "watch_out": [
+   "Composio's managed QuickBooks app removes this entire sequence for anyone who does not need their own branding or scopes. On a provider where the gate is compliance rather than engineering, that is the most valuable managed app in the directory.",
+   "The review emails go to the mailbox associated with the developer account, and with the teams feature to the account that created the app. A misrouted email is a common cause of apparent silence.",
+   "Intuit says response times are estimates only and do not constitute a guarantee or contractual commitment.",
+   "Marketing review assesses each country's app card individually, so a multi-country launch is not one review."
+  ],
+  "tokens": {
+   "access": "Not read. The OAuth 2.0 reference page was not opened during this research pass.",
+   "refresh": "Not read.",
+   "rotation": "Not read."
+  },
+  "rate_limits": "Not read.",
+  "sources": [
+   {
+    "url": "https://developer.intuit.com/app/developer/qbo/docs/go-live/publish-app",
+    "title": "Publish your app",
+    "kind": "official",
+    "read": "2026-12-22"
+   },
+   {
+    "url": "https://developer.intuit.com/app/developer/qbo/docs/go-live/list-on-the-app-store/what-to-expect-during-the-review",
+    "title": "What to expect during the app review process",
+    "kind": "official",
+    "read": "2026-12-22"
+   }
+  ],
+  "evidence": {
+   "level": "docs-verified",
+   "tested": [
+    "Both Intuit pages were opened in a real browser after automated fetching failed. A plain HTTP fetch of these URLs returns an empty JavaScript shell of about 55 characters, so any tool that scrapes them without rendering gets nothing. The content below was read from the rendered page.",
+    "The production credentials gate was read verbatim: the Show Credentials switch appears only after the App Assessment Questionnaire is approved.",
+    "The three published review response times, 10, 30 and 5 business days, were read verbatim from Intuit's own table.",
+    "Intuit's own 30 minute estimate for the App Details step was read verbatim.",
+    "The annual re-review of published apps was read verbatim."
+   ],
+   "unverified": [
+    "Turnaround for App Assessment Questionnaire approval is not published anywhere we found, and it is the gate that matters most.",
+    "Token lifetimes, refresh token rotation and rate limits were not read in this pass, so this guide states none. Earlier search results mentioned a 100 day refresh token rotation detail, which we could not confirm against the documentation and therefore excluded.",
+    "Scope strings in the ladder are the standard Intuit scopes but were not read from the rendered scope reference page in this pass.",
+    "Whether review is required for private apps that connect to production companies, which search results asserted, was not confirmed on the rendered pages. What the pages do confirm is the questionnaire gate on production credentials, which has the same practical effect."
+   ]
+  },
+  "generated": "curated",
+  "updated": "2026-12-22",
+  "runway": {
+   "class": "review-timed",
+   "detail": "Production credentials are withheld until an App Assessment Questionnaire is approved, with no published turnaround. App Store listing then adds published response times of 10, 30 and 5 business days.",
+   "trigger": "~45 business days of published review, plus an unpublished questionnaire",
+   "trigger_kind": "wait"
+  }
+ }
+]
